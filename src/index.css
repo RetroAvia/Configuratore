@@ -5,23 +5,26 @@
  * Cambiando questi valori si aggiorna automaticamente ogni utility
  * generata (bg-primary, text-accent, border-border, ecc.) in tutto il
  * progetto: è l'unico punto in cui vive la palette colori.
+ *
+ * Palette "RetroAvia": rosso aviatore + ottone/crema, ispirata al logo del
+ * marchio (casco e giacca da aviatore rossi, sfondo crema, dettagli neri).
  */
 @theme {
-  --color-page: #0b0e14;
-  --color-surface: #12151d;
-  --color-surface-2: #1a1e29;
-  --color-border: #262b38;
-  --color-ink: #f3f4f6;
-  --color-ink-muted: #9aa3b5;
-  --color-primary: #7c5cff;
-  --color-primary-hover: #6a47ff;
+  --color-page: #120e0c;
+  --color-surface: #1c1613;
+  --color-surface-2: #271e19;
+  --color-border: #3a2c22;
+  --color-ink: #f6efe4;
+  --color-ink-muted: #b9a996;
+  --color-primary: #c1272d;
+  --color-primary-hover: #a41f24;
   --color-primary-ink: #ffffff;
-  --color-accent: #22d3ee;
-  --color-accent-ink: #06222a;
+  --color-accent: #e8b04b;
+  --color-accent-ink: #2a1d04;
   --color-warning: #f59e0b;
   --color-danger: #f87171;
   --color-danger-ink: #3d0d0d;
-  --color-success: #34d399;
+  --color-success: #6fae6f;
 
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
@@ -41,8 +44,8 @@ body {
   margin: 0;
   background-color: var(--color-page);
   background-image:
-    radial-gradient(60rem 30rem at 15% -10%, color-mix(in srgb, var(--color-primary) 18%, transparent), transparent),
-    radial-gradient(50rem 26rem at 110% 10%, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent);
+    radial-gradient(60rem 30rem at 15% -10%, color-mix(in srgb, var(--color-primary) 16%, transparent), transparent),
+    radial-gradient(50rem 26rem at 110% 10%, color-mix(in srgb, var(--color-accent) 12%, transparent), transparent);
   background-repeat: no-repeat;
   color: var(--color-ink);
   font-family: var(--font-sans);
@@ -109,4 +112,55 @@ input[type='range']::-moz-range-thumb {
   background: var(--color-accent);
   border: 2px solid var(--color-page);
   cursor: pointer;
+}
+
+/*
+ * Pallino "vetro" per i colori scocca con finitura trasparente
+ * (Clear/Crystal): un effetto lucido/traslucido ottenuto solo con CSS
+ * (gradiente + luce riflessa + ombra interna), senza bisogno di foto reali
+ * per ogni singola finitura.
+ */
+.swatch-glass {
+  position: relative;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255,255,255,0.75), transparent 42%),
+    linear-gradient(155deg, color-mix(in srgb, var(--swatch-color) 45%, white 20%), var(--swatch-color) 75%);
+  box-shadow:
+    inset 0 1px 3px rgba(255,255,255,0.5),
+    inset 0 -3px 5px rgba(0,0,0,0.3),
+    0 0 0 1px rgba(255,255,255,0.15);
+}
+
+/* Anello che si espande brevemente quando un'opzione del pannello Opzioni e Prezzo viene selezionata. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes option-select-ring {
+    from {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 60%, transparent);
+    }
+    to {
+      box-shadow: 0 0 0 9px color-mix(in srgb, var(--color-accent) 0%, transparent);
+    }
+  }
+  .animate-option-select {
+    animation: option-select-ring 550ms ease-out;
+  }
+
+  /* Piccolo "pop" di conferma quando si carica un'immagine o si genera il render. */
+  @keyframes gentle-pop {
+    0% { transform: scale(0.92); opacity: 0; }
+    60% { transform: scale(1.02); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .animate-gentle-pop {
+    animation: gentle-pop 320ms ease-out;
+  }
+
+  /* Transizione morbida tra una pagina e l'altra (home → categoria → configuratore). */
+  @keyframes page-fade-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-page-in {
+    animation: page-fade-in 280ms ease-out;
+  }
 }
