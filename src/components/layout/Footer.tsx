@@ -1,9 +1,10 @@
 import InstagramIcon from '../icons/InstagramIcon'
+import { useLanguage } from '../../i18n/useLanguage'
+import { RETROAVIA_INSTAGRAM_HANDLE, RETROAVIA_INSTAGRAM_PROFILE } from '../../config/site'
 import { playClick } from '../../utils/sound'
 
-const INSTAGRAM_URL = 'https://www.instagram.com/retroavia_/'
-
 export default function Footer() {
+  const { t } = useLanguage()
   return (
     <footer className="border-t border-border/80 py-14">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -19,38 +20,35 @@ export default function Footer() {
           <div className="relative flex flex-col items-center gap-5 text-center sm:flex-row sm:justify-between sm:text-left">
             <div className="flex items-center gap-4">
               <img
-                src="/logo.png"
+                src="/logo-128.webp"
                 alt="RetroAvia"
+                width={64}
+                height={64}
+                loading="lazy"
                 className="h-16 w-16 rounded-2xl shadow-[0_0_0_1px_rgba(255,255,255,0.08)]"
               />
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-accent">Seguici in volo</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-accent">{t('footer.eyebrow')}</p>
                 <h2 className="text-xl font-extrabold tracking-tight text-ink">RetroAvia</h2>
-                <p className="mt-1 text-sm text-ink-muted">
-                  Nuovi modelli, personalizzazioni e retroscena direttamente dal laboratorio.
-                </p>
+                <p className="mt-1 text-sm text-ink-muted">{t('footer.subtitle')}</p>
               </div>
             </div>
             <a
-              href={INSTAGRAM_URL}
+              href={RETROAVIA_INSTAGRAM_PROFILE}
               target="_blank"
               rel="noreferrer"
               onClick={() => playClick()}
               className="inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-3 text-sm font-bold text-white shadow-lg shadow-primary/20 transition-all hover:brightness-110 active:scale-[0.98]"
               style={{ backgroundImage: 'linear-gradient(90deg, #c1272d, #e8b04b)' }}
             >
-              <InstagramIcon className="h-4 w-4" />
-              @retroavia_
+              <InstagramIcon className="h-4 w-4" />@{RETROAVIA_INSTAGRAM_HANDLE}
             </a>
           </div>
         </div>
 
         <div className="mt-8 text-center text-sm text-ink-muted">
-          <p>
-            RetroAvia Lab è realizzato interamente lato client: nessuna immagine caricata lascia mai il tuo
-            browser.
-          </p>
-          <p className="mt-1">© {new Date().getFullYear()} RetroAvia Lab.</p>
+          <p>{t('footer.privacyNote')}</p>
+          <p className="mt-1">{t('footer.copyright', { year: new Date().getFullYear() })}</p>
         </div>
       </div>
     </footer>

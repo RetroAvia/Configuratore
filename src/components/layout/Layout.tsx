@@ -1,21 +1,95 @@
-import { Outlet, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import Header from './Header'
 import Footer from './Footer'
+import AppErrorBoundary from '../common/ErrorBoundary'
+import { useLanguage } from '../../i18n/useLanguage'
+
+/** Ultima posizione di scorrimento di ogni voce della cronologia (chiave: `location.key`). */
+const savedScroll = new Map<string, number>()
+/** Per quanti fotogrammi (circa un secondo) si aspetta che la pagina sia abbastanza lunga da ripristinare lo scorrimento. */
+const RESTORE_MAX_FRAMES = 60
 
 export default function Layout() {
   const location = useLocation()
+  const navigationType = useNavigationType()
+  const { t } = useLanguage()
+
+  // Lo scorrimento lo gestisce il sito, non il browser: con le pagine caricate
+  // a pezzi il ripristino automatico arrivava prima del contenuto.
+  useEffect(() => {
+    if (!('scrollRestoration' in window.history)) return
+    const previous = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+    return () => {
+      window.history.scrollRestoration = previous
+    }
+  }, [])
+
+  // Memorizza lo scorrimento della pagina corrente, per ritrovarlo tornando indietro.
+  useEffect(() => {
+    const key = location.key
+    let frame = 0
+    const save = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => savedScroll.set(key, window.scrollY))
+    }
+    window.addEventListener('scroll', save, { passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', save)
+    }
+  }, [location.key])
+
+  // Ogni nuova pagina si apre dall'alto. Senza, il browser conservava lo
+  // scorrimento della pagina precedente: aprendo un prodotto dalla lista si
+  // arrivava a metà configuratore, con titolo e pulsante Indietro fuori
+  // schermo. Con Indietro/Avanti invece si torna dove si era. I link interni
+  // con un'ancora (#…) mantengono il loro compito, e le sostituzioni
+  // dell'indirizzo (es. la pulizia del link di configurazione) non scorrono.
+  useEffect(() => {
+    if (location.hash || navigationType === 'REPLACE') return
+    const target = navigationType === 'POP' ? (savedScroll.get(location.key) ?? 0) : 0
+    if (target <= 0) {
+      window.scrollTo(0, 0)
+      return
+    }
+    let attempts = 0
+    let frame = 0
+    const restore = () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+      if (maxScroll >= target || attempts >= RESTORE_MAX_FRAMES) {
+        window.scrollTo(0, Math.min(target, Math.max(0, maxScroll)))
+        return
+      }
+      attempts += 1
+      frame = requestAnimationFrame(restore)
+    }
+    restore()
+    return () => cancelAnimationFrame(frame)
+  }, [location.key, location.pathname, location.hash, navigationType])
 
   return (
     <div className="flex min-h-full flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-5 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+      >
+        {t('layout.skipToContent')}
+      </a>
       <Header />
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         {/* La `key` sul pathname forza il remount di questo wrapper a ogni
             cambio pagina (home → categoria → configuratore), retriggerando
             l'animazione CSS `.animate-page-in` senza bisogno di librerie di
             transizione: una dissolvenza/scivolata leggera, disattivata in
             automatico per chi preferisce meno movimento (vedi index.css). */}
         <div key={location.pathname} className="animate-page-in">
-          <Outlet />
+          {/* Un errore in una pagina non fa sparire header e footer, e cambiando
+              pagina si riparte da zero (la `key` rimonta il blocco). */}
+          <AppErrorBoundary>
+            <Outlet />
+          </AppErrorBoundary>
         </div>
       </main>
       <Footer />

@@ -1,0 +1,31 @@
+name: CI
+
+# Controlli automatici a ogni modifica: se qualcosa non compila, non passa il
+# linter o rompe un test, te ne accorgi qui invece che dopo la pubblicazione.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Installa le dipendenze
+        run: npm ci
+
+      - name: Controlli di qualità del codice
+        run: npm run lint
+
+      - name: Test automatici
+        run: npm test
+
+      - name: Build di produzione
+        run: npm run build

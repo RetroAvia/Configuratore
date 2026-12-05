@@ -1,17 +1,36 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
-import type { DragEvent, PointerEvent as ReactPointerEvent, ReactElement, WheelEvent } from 'react'
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import type {
+  CSSProperties,
+  DragEvent,
+  KeyboardEvent as ReactKeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+  ReactElement,
+  RefObject,
+} from 'react'
 import type { ProductConfig } from '../../types/product'
 import type { ImageLayer } from '../../types/layers'
+import { getLayerAdjustments, toCanvasFilter } from '../../types/layers'
 import type { ImageTransform } from '../../hooks/useImageTransform'
 import { clampScale, normalizeRotation } from '../../hooks/useImageTransform'
-import { clipAreaToCssClipPath, clipAreaToSvgPath, getClipAreaCenter, simpleClipAreaToCssClipPath } from '../../utils/clipShapes'
+import {
+  clipAreaToCssClipPath,
+  clipAreaToSvgPath,
+  getClipAreaCenter,
+  simpleClipAreaToCssClipPath,
+} from '../../utils/clipShapes'
 import UploadPrompt from './UploadPrompt'
 import { playSnap } from '../../utils/sound'
+import { useLanguage } from '../../i18n/useLanguage'
+import { Check, Eye, Maximize2, ZoomIn } from 'lucide-react'
 
 interface ConfiguratorCanvasProps {
   product: ProductConfig
   baseImageEl: HTMLImageElement | null
+  /** La foto del prodotto non si è potuta caricare: al posto dello scheletro di caricamento compare un messaggio. */
+  baseImageFailed?: boolean
   overlayImageEl: HTMLImageElement | null
+  /** Mappa delle ombre della scocca, moltiplicata sopra al collage (vedi `ProductConfig.shadingImage`). */
+  shadingImageEl: HTMLImageElement | null
   /** Tutti gli strati del collage, nell'ordine in cui sono stati aggiunti (l'ultimo è quello visivamente sopra). */
   layers: ImageLayer[]
   selectedLayerId: string | null
@@ -20,13 +39,21 @@ interface ConfiguratorCanvasProps {
   showGrid: boolean
   debugCoordinates: boolean
   errorMessage: string | null
-  onFileSelected: (file: File) => void
+  /** Immagini trascinate sul configuratore: ne vengono accettate più di una alla volta, come dall'input file. */
+  onFilesSelected: (files: File[]) => void
   onRequestUpload: () => void
+  /** Quando true, nasconde temporaneamente il collage per mostrare la foto originale del prodotto (confronto prima/dopo). */
+  previewOriginal: boolean
+  /** Finitura scocca selezionata sulle console (badge informativo + leggero bagliore perimetrale). */
+  shellFinish?: { label: string; color: string; translucent?: boolean } | null
 }
 
 const SNAP_THRESHOLD = 14 // px nativi
-const HANDLE_RADIUS_RATIO = 0.022 // rispetto alla larghezza nativa del canvas
-const ROTATE_HANDLE_GAP_RATIO = 0.05
+/** Raggio visibile delle maniglie, in pixel sullo schermo (non in pixel della foto). */
+const HANDLE_VISUAL_PX = 11
+/** Raggio dell'area toccabile delle maniglie: 44 px di diametro, la misura minima consigliata per il tocco. */
+const HANDLE_HIT_PX = 22
+const ROTATE_HANDLE_GAP_PX = 34
 
 function distance(a: { x: number; y: number }, b: { x: number; y: number }): number {
   return Math.hypot(b.x - a.x, b.y - a.y)
@@ -46,12 +73,137 @@ function localToStage(lx: number, ly: number, t: ImageTransform): { x: number; y
   return { x: t.x + rx, y: t.y + ry }
 }
 
+/** Larghezza a schermo di un elemento, aggiornata quando cambia (rotazione del telefono, ridimensionamento). */
+function useElementWidth(ref: RefObject<HTMLElement | null>): number {
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    const element = ref.current
+    if (!element) return
+    setWidth(element.getBoundingClientRect().width)
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0]
+      if (entry) setWidth(entry.contentRect.width)
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [ref])
+  return width
+}
+
+interface CollageLayerViewProps {
+  layer: ImageLayer
+  alt: string
+  nativeW: number
+  nativeH: number
+  /** Mappa delle ombre della scocca (`ProductConfig.shadingImage`), se il prodotto ne ha una. */
+  shadingSrc: string | null
+}
+
+/**
+ * Uno strato del collage nell'anteprima.
+ *
+ * Se il prodotto ha una mappa delle ombre, lo strato diventa un piccolo
+ * gruppo isolato: l'immagine del cliente con sopra la mappa in "multiply",
+ * riportata nel sistema di riferimento del prodotto con la trasformazione
+ * inversa dello strato e mascherata con i pixel dell'immagine stessa. Così
+ * le ombre compaiono solo sopra la grafica del cliente, e dove l'area
+ * resta scoperta si vede la foto originale: esattamente come nel render
+ * esportato (`renderCollage` in `utils/exportImage.ts`).
+ */
+const CollageLayerView = memo(function CollageLayerView({
+  layer,
+  alt,
+  nativeW,
+  nativeH,
+  shadingSrc,
+}: CollageLayerViewProps) {
+  const { image, transform, adjustments } = layer
+  const adj = getLayerAdjustments(adjustments)
+  const fx = adj.flipX ? -1 : 1
+  const fy = adj.flipY ? -1 : 1
+  const filterCss = toCanvasFilter(adj)
+  const box: CSSProperties = {
+    left: `${(transform.x / nativeW) * 100}%`,
+    top: `${(transform.y / nativeH) * 100}%`,
+    width: `${(image.width / nativeW) * 100}%`,
+    height: `${(image.height / nativeH) * 100}%`,
+    transform: `translate(-50%, -50%) rotate(${transform.rotation}deg) scale(${transform.scale * fx}, ${transform.scale * fy})`,
+    transformOrigin: 'center center',
+    maxWidth: 'none',
+  }
+
+  if (!shadingSrc) {
+    return (
+      <img
+        src={image.element.src}
+        alt={alt}
+        draggable={false}
+        className="absolute"
+        style={{ ...box, filter: filterCss === 'none' ? undefined : filterCss }}
+      />
+    )
+  }
+
+  const mask = `url("${image.element.src}")`
+  // Punto del prodotto p → punto dello strato u = c + F⁻¹·S⁻¹·R(−θ)·(p − T),
+  // con F⁻¹ = F (±1). Così le ombre restano sempre dritte nel sistema del
+  // prodotto mentre la grafica e la sua maschera possono specchiarsi liberamente.
+  const inverse = [
+    `translate(${(image.width / 2 / nativeW) * 100}%, ${(image.height / 2 / nativeH) * 100}%)`,
+    `scale(${fx / transform.scale}, ${fy / transform.scale})`,
+    `rotate(${-transform.rotation}deg)`,
+    `translate(${(-transform.x / nativeW) * 100}%, ${(-transform.y / nativeH) * 100}%)`,
+  ].join(' ')
+
+  return (
+    <div
+      className="absolute overflow-hidden"
+      style={{
+        ...box,
+        isolation: 'isolate',
+        maskImage: mask,
+        WebkitMaskImage: mask,
+        maskSize: '100% 100%',
+        WebkitMaskSize: '100% 100%',
+        maskRepeat: 'no-repeat',
+        WebkitMaskRepeat: 'no-repeat',
+      }}
+    >
+      <img
+        src={image.element.src}
+        alt={alt}
+        draggable={false}
+        className="absolute inset-0 h-full w-full"
+        style={{ maxWidth: 'none', filter: filterCss === 'none' ? undefined : filterCss }}
+      />
+      <img
+        src={shadingSrc}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="pointer-events-none absolute left-0 top-0 select-none"
+        style={{
+          width: `${(nativeW / image.width) * 100}%`,
+          height: `${(nativeH / image.height) * 100}%`,
+          maxWidth: 'none',
+          transform: inverse,
+          transformOrigin: '0 0',
+          mixBlendMode: 'multiply',
+        }}
+      />
+    </div>
+  )
+})
+
 type InteractionMode = 'idle' | 'move' | 'pinch'
 
-export default function ConfiguratorCanvas({
+function ConfiguratorCanvas({
   product,
   baseImageEl,
+  baseImageFailed = false,
   overlayImageEl,
+  shadingImageEl,
   layers,
   selectedLayerId,
   onSelectLayer,
@@ -59,10 +211,15 @@ export default function ConfiguratorCanvas({
   showGrid,
   debugCoordinates,
   errorMessage,
-  onFileSelected,
+  onFilesSelected,
   onRequestUpload,
+  previewOriginal,
+  shellFinish,
 }: ConfiguratorCanvasProps) {
-  const wrapperRef = useRef<HTMLDivElement>(null)
+  const { t } = useLanguage()
+  const clipId = useId()
+  /** Lo "stage": un riquadro con le proporzioni della foto, dove tutto è posizionato in percentuale. */
+  const stageRef = useRef<HTMLDivElement>(null)
   const [isDraggingFile, setIsDraggingFile] = useState(false)
   const [isInteracting, setIsInteracting] = useState(false)
   const [snap, setSnap] = useState({ x: false, y: false })
@@ -70,20 +227,56 @@ export default function ConfiguratorCanvas({
 
   const pointersRef = useRef(new Map<number, { x: number; y: number }>())
   const modeRef = useRef<InteractionMode>('idle')
-  // Lo strato attualmente manipolato dal gesto in corso (trascinamento o
-  // pizzico): può essere diverso dallo strato "selezionato" solo per
-  // l'istante tra il pointerdown e l'aggiornamento dello stato React.
+  // Lo strato manipolato dal gesto in corso: il pizzico agisce sempre sullo
+  // strato scelto dal PRIMO dito, anche se il secondo tocca un altro strato.
   const activeLayerIdRef = useRef<string | null>(null)
   const moveStartRef = useRef<{ pointer: { x: number; y: number }; x: number; y: number } | null>(null)
   const pinchStartRef = useRef<{ dist: number; angle: number; scale: number; rotation: number } | null>(null)
   const scaleDragPointerId = useRef<number | null>(null)
   const rotateDragPointerId = useRef<number | null>(null)
+  // Le maniglie lavorano per differenza rispetto al punto in cui sono state
+  // afferrate: con un'area toccabile grande, afferrarle un po' di lato non
+  // deve far "saltare" scala o rotazione al primo movimento.
+  const scaleStartRef = useRef<{ dist: number; scale: number } | null>(null)
+  const rotateStartRef = useRef<{ angle: number; rotation: number } | null>(null)
 
   const { width: nativeW, height: nativeH } = product.canvas
 
+  // ─── Inquadratura ─────────────────────────────────────────────────────────
+  // Per gli orologi l'area da personalizzare è una piccola parte della foto
+  // (il display è circa il 7% dell'immagine): l'editor parte "zoomato" sulla
+  // cassa, con un pulsante per vedere il prodotto intero. Lo stage resta
+  // identico — cambia solo quale porzione è visibile — quindi coordinate,
+  // gesti ed export non cambiano.
+  const editorView = product.editorView
+  const [zoomed, setZoomed] = useState(Boolean(editorView))
+  useEffect(() => setZoomed(Boolean(editorView)), [editorView])
+  const view = zoomed && editorView ? editorView : { x: 0, y: 0, width: nativeW, height: nativeH }
+  const isEditing = selectedLayerId !== null && !previewOriginal
+  const stageStyle: CSSProperties = {
+    width: `${(nativeW / view.width) * 100}%`,
+    left: `${(-view.x / view.width) * 100}%`,
+    top: `${(-view.y / view.height) * 100}%`,
+    aspectRatio: `${nativeW} / ${nativeH}`,
+    containerType: 'inline-size',
+    // Al tocco: con un'immagine selezionata le dita la spostano (niente
+    // scorrimento della pagina); senza selezione la pagina scorre
+    // normalmente anche sopra l'anteprima. Prima l'intero riquadro bloccava
+    // sempre lo scorrimento: su telefono, con un prodotto alto quanto lo
+    // schermo, per scorrere restavano solo i 16 px di margine. Si esce dalla
+    // modifica con "Fatto" o toccando fuori dall'immagine.
+    // (La proprietà va sull'elemento HTML: sugli elementi SVG interni i
+    // browser la ignorano.)
+    touchAction: isEditing ? 'none' : 'manipulation',
+  }
+
+  const stageWidthPx = useElementWidth(stageRef)
+  /** Quanti pixel della foto corrispondono a un pixel sullo schermo. */
+  const nativePerPx = stageWidthPx > 0 ? nativeW / stageWidthPx : nativeW / 600
+
   const toNative = useCallback(
     (clientX: number, clientY: number) => {
-      const el = wrapperRef.current
+      const el = stageRef.current
       if (!el) return { x: 0, y: 0 }
       const rect = el.getBoundingClientRect()
       const scale = rect.width / nativeW
@@ -92,29 +285,40 @@ export default function ConfiguratorCanvas({
     [nativeW],
   )
 
-  // Le clip area "compound" (contorno + fori, es. scocca di una console che
-  // deve escludere schermo e pulsanti) NON si ritagliano con un'unica
-  // regola CSS "contorno meno fori": si applica il ritaglio del solo
-  // CONTORNO ESTERNO a tutti gli strati del collage, e per ogni foro si
-  // ridisegna sopra — con il suo stesso identico ritaglio CSS, stavolta
-  // semplice — un frammento della foto originale del prodotto.
+  // Le clip area "compound" (contorno + fori) si ritagliano sul solo
+  // contorno esterno; per ogni foro si ridisegna sopra, con il suo ritaglio,
+  // un frammento della foto originale del prodotto.
   const isCompoundClip = product.clipArea.type === 'compound'
-  const holes = product.clipArea.type === 'compound' ? product.clipArea.holes : []
-  const holeClipPaths = useMemo(
-    () => holes.map((hole) => simpleClipAreaToCssClipPath(hole, product.canvas)),
-    [holes, product.canvas],
-  )
+  const holeClipPaths = useMemo(() => {
+    const holes = product.clipArea.type === 'compound' ? product.clipArea.holes : []
+    return holes.map((hole) => simpleClipAreaToCssClipPath(hole, product.canvas))
+  }, [product.clipArea, product.canvas])
   const clipPathCss = useMemo(() => clipAreaToCssClipPath(product.clipArea, product.canvas), [product])
   const clipOutlineD = useMemo(() => clipAreaToSvgPath(product.clipArea), [product])
+  /** Solo il contorno esterno: limita le zone cliccabili degli strati all'area personalizzabile. */
+  const clipOuterD = useMemo(
+    () => clipAreaToSvgPath(product.clipArea.type === 'compound' ? product.clipArea.outer : product.clipArea),
+    [product],
+  )
   const clipCenter = useMemo(() => getClipAreaCenter(product.clipArea), [product])
 
-  const handleRadius = nativeW * HANDLE_RADIUS_RATIO
-  const rotateGap = nativeW * ROTATE_HANDLE_GAP_RATIO
+  const selectedLayer = useMemo(() => layers.find((l) => l.id === selectedLayerId) ?? null, [layers, selectedLayerId])
 
-  const selectedLayer = useMemo(
-    () => layers.find((l) => l.id === selectedLayerId) ?? null,
-    [layers, selectedLayerId],
-  )
+  const handleRadius = HANDLE_VISUAL_PX * nativePerPx
+  // L'area toccabile delle maniglie non supera un quarto del lato corto
+  // dell'immagine: su un'immagine piccola le quattro maniglie non devono
+  // coprirla tutta, altrimenti non si riesce più a trascinarla.
+  const handleHitRadius = selectedLayer
+    ? Math.max(
+        handleRadius,
+        Math.min(
+          HANDLE_HIT_PX * nativePerPx,
+          (Math.min(selectedLayer.image.width, selectedLayer.image.height) * selectedLayer.transform.scale) / 4,
+        ),
+      )
+    : HANDLE_HIT_PX * nativePerPx
+  const rotateGap = ROTATE_HANDLE_GAP_PX * nativePerPx
+  const strokeUnit = nativePerPx
 
   const corners = useMemo(() => {
     if (!selectedLayer) return []
@@ -133,42 +337,60 @@ export default function ConfiguratorCanvas({
     const rad = (selectedLayer.transform.rotation * Math.PI) / 180
     const halfH = (selectedLayer.image.height / 2) * selectedLayer.transform.scale
     const dist = halfH + rotateGap
-    const upX = Math.sin(rad)
-    const upY = -Math.cos(rad)
-    return { x: selectedLayer.transform.x + upX * dist, y: selectedLayer.transform.y + upY * dist }
+    return { x: selectedLayer.transform.x + Math.sin(rad) * dist, y: selectedLayer.transform.y - Math.cos(rad) * dist }
   }, [selectedLayer, rotateGap])
 
-  // --- Drag & drop file (aggiunge sempre un NUOVO strato al collage) -----
-  const handleDragOver = (e: DragEvent) => {
-    e.preventDefault()
-    if (e.dataTransfer.types.includes('Files')) setIsDraggingFile(true)
+  // ─── Drag & drop di file (aggiunge sempre NUOVI strati) ───────────────────
+  // `dragenter`/`dragleave` scattano anche passando da un elemento figlio
+  // all'altro: contando entrate e uscite l'evidenziazione non sfarfalla.
+  const dragDepthRef = useRef(0)
+
+  const handleDragEnter = (e: DragEvent) => {
+    if (!e.dataTransfer.types.includes('Files')) return
+    dragDepthRef.current += 1
+    setIsDraggingFile(true)
   }
-  const handleDragLeave = () => setIsDraggingFile(false)
+  const handleDragOver = (e: DragEvent) => {
+    // Necessario perché il browser consideri quest'area una destinazione valida.
+    e.preventDefault()
+  }
+  const handleDragLeave = () => {
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+    if (dragDepthRef.current === 0) setIsDraggingFile(false)
+  }
   const handleDrop = (e: DragEvent) => {
     e.preventDefault()
+    dragDepthRef.current = 0
     setIsDraggingFile(false)
-    const file = e.dataTransfer.files?.[0]
-    if (file) onFileSelected(file)
+    const files = Array.from(e.dataTransfer.files ?? [])
+    if (files.length > 0) onFilesSelected(files)
   }
 
-  // --- Sposta / pizzica uno strato (drag a un dito, pinch a due dita) -----
+  // ─── Sposta / pizzica uno strato ──────────────────────────────────────────
   const handleLayerPointerDown = (layerId: string) => (e: ReactPointerEvent<SVGRectElement>) => {
+    const isFirstPointer = pointersRef.current.size === 0
+
+    // Al tocco, uno strato NON selezionato si seleziona e basta: il gesto non
+    // lo sposta. Così su telefono si può scorrere la pagina anche sopra
+    // un'immagine (vedi `touchAction` più sotto) e non si spostano immagini
+    // per sbaglio mentre si scorre.
+    if (e.pointerType === 'touch' && isFirstPointer && layerId !== selectedLayerId) {
+      onSelectLayer(layerId)
+      return
+    }
+
     e.currentTarget.setPointerCapture(e.pointerId)
-    onSelectLayer(layerId)
     const native = toNative(e.clientX, e.clientY)
     pointersRef.current.set(e.pointerId, native)
     setIsInteracting(true)
 
-    if (pointersRef.current.size === 1) {
+    if (isFirstPointer) {
+      onSelectLayer(layerId)
       activeLayerIdRef.current = layerId
       modeRef.current = 'move'
       const layer = layers.find((l) => l.id === layerId)
       moveStartRef.current = layer ? { pointer: native, x: layer.transform.x, y: layer.transform.y } : null
-    } else if (pointersRef.current.size >= 2) {
-      // Il pizzico a due dita agisce sempre sullo strato scelto dal PRIMO
-      // dito, anche se il secondo tocca (per errore) un altro strato
-      // sottostante: è il comportamento naturale quando si sta già
-      // manipolando un'immagine.
+    } else {
       const activeLayer = layers.find((l) => l.id === activeLayerIdRef.current)
       if (!activeLayer) return
       const pts = Array.from(pointersRef.current.values()).slice(0, 2)
@@ -192,29 +414,47 @@ export default function ConfiguratorCanvas({
     if (!activeId) return
 
     if (modeRef.current === 'move' && moveStartRef.current) {
-      const dx = native.x - moveStartRef.current.pointer.x
-      const dy = native.y - moveStartRef.current.pointer.y
-      let nx = moveStartRef.current.x + dx
-      let ny = moveStartRef.current.y + dy
+      let nx = moveStartRef.current.x + native.x - moveStartRef.current.pointer.x
+      let ny = moveStartRef.current.y + native.y - moveStartRef.current.pointer.y
       const snappedX = Math.abs(nx - clipCenter.x) < SNAP_THRESHOLD
       const snappedY = Math.abs(ny - clipCenter.y) < SNAP_THRESHOLD
       if (snappedX) nx = clipCenter.x
       if (snappedY) ny = clipCenter.y
       if ((snappedX && !snap.x) || (snappedY && !snap.y)) playSnap()
-      setSnap({ x: snappedX, y: snappedY })
+      if (snappedX !== snap.x || snappedY !== snap.y) setSnap({ x: snappedX, y: snappedY })
       onUpdateLayerTransform(activeId, (t) => ({ ...t, x: nx, y: ny }))
     } else if (modeRef.current === 'pinch' && pinchStartRef.current && pointersRef.current.size >= 2) {
       const pts = Array.from(pointersRef.current.values()).slice(0, 2)
-      const currentDist = distance(pts[0], pts[1])
-      const currentAngle = angleBetweenDeg(pts[0], pts[1])
-      const factor = currentDist / (pinchStartRef.current.dist || 1)
+      const factor = distance(pts[0], pts[1]) / (pinchStartRef.current.dist || 1)
       const nextScale = pinchStartRef.current.scale * factor
-      const nextRotation = pinchStartRef.current.rotation + (currentAngle - pinchStartRef.current.angle)
-      onUpdateLayerTransform(activeId, (t) => ({ ...t, scale: clampScale(nextScale), rotation: normalizeRotation(nextRotation) }))
+      const nextRotation =
+        pinchStartRef.current.rotation + (angleBetweenDeg(pts[0], pts[1]) - pinchStartRef.current.angle)
+      onUpdateLayerTransform(activeId, (t) => ({
+        ...t,
+        scale: clampScale(nextScale),
+        rotation: normalizeRotation(nextRotation),
+      }))
     }
   }
 
+  // Se lo strato che si sta trascinando sparisce a metà gesto (Canc, Annulla,
+  // ✕ nella barra degli strumenti) il suo rettangolo viene smontato e il
+  // "pointerup" non arriva mai: senza questa pulizia il dito restava
+  // registrato e ogni trascinamento successivo veniva scambiato per un
+  // pizzico.
+  useEffect(() => {
+    const activeId = activeLayerIdRef.current
+    if (activeId === null || layers.some((layer) => layer.id === activeId)) return
+    pointersRef.current.clear()
+    modeRef.current = 'idle'
+    activeLayerIdRef.current = null
+    moveStartRef.current = null
+    pinchStartRef.current = null
+    setIsInteracting(false)
+  }, [layers])
+
   const handleSurfacePointerEnd = (e: ReactPointerEvent<SVGRectElement>) => {
+    if (!pointersRef.current.has(e.pointerId)) return
     pointersRef.current.delete(e.pointerId)
     setSnap({ x: false, y: false })
     if (pointersRef.current.size === 0) {
@@ -225,78 +465,102 @@ export default function ConfiguratorCanvas({
       const remaining = Array.from(pointersRef.current.values())[0]
       const activeLayer = layers.find((l) => l.id === activeLayerIdRef.current)
       modeRef.current = 'move'
-      moveStartRef.current = activeLayer ? { pointer: remaining, x: activeLayer.transform.x, y: activeLayer.transform.y } : null
+      moveStartRef.current = activeLayer
+        ? { pointer: remaining, x: activeLayer.transform.x, y: activeLayer.transform.y }
+        : null
     }
   }
 
-  // --- Maniglia d'angolo (scala uniforme) — solo sullo strato selezionato --
+  // ─── Maniglia d'angolo (scala uniforme) ───────────────────────────────────
   const handleCornerPointerDown = (e: ReactPointerEvent<SVGCircleElement>) => {
     if (!selectedLayer) return
     e.stopPropagation()
     e.currentTarget.setPointerCapture(e.pointerId)
     scaleDragPointerId.current = e.pointerId
+    const native = toNative(e.clientX, e.clientY)
+    scaleStartRef.current = {
+      dist: Math.hypot(native.x - selectedLayer.transform.x, native.y - selectedLayer.transform.y) || 1,
+      scale: selectedLayer.transform.scale,
+    }
     setIsInteracting(true)
   }
   const handleCornerPointerMove = (e: ReactPointerEvent<SVGCircleElement>) => {
-    if (scaleDragPointerId.current !== e.pointerId || !selectedLayer) return
+    const start = scaleStartRef.current
+    if (scaleDragPointerId.current !== e.pointerId || !selectedLayer || !start) return
     const native = toNative(e.clientX, e.clientY)
     if (debugCoordinates) setDebugPos(native)
-    const dx = native.x - selectedLayer.transform.x
-    const dy = native.y - selectedLayer.transform.y
-    const dist = Math.hypot(dx, dy)
-    const cornerLocalDist = Math.hypot(selectedLayer.image.width / 2, selectedLayer.image.height / 2) || 1
-    const id = selectedLayer.id
-    onUpdateLayerTransform(id, (t) => ({ ...t, scale: clampScale(dist / cornerLocalDist) }))
+    const dist = Math.hypot(native.x - selectedLayer.transform.x, native.y - selectedLayer.transform.y)
+    onUpdateLayerTransform(selectedLayer.id, (t) => ({ ...t, scale: clampScale((start.scale * dist) / start.dist) }))
   }
   const handleCornerPointerEnd = (e: ReactPointerEvent<SVGCircleElement>) => {
     if (scaleDragPointerId.current === e.pointerId) scaleDragPointerId.current = null
     if (pointersRef.current.size === 0) setIsInteracting(false)
   }
 
-  // --- Maniglia di rotazione — solo sullo strato selezionato --------------
+  // ─── Maniglia di rotazione ────────────────────────────────────────────────
   const handleRotatePointerDown = (e: ReactPointerEvent<SVGCircleElement>) => {
     if (!selectedLayer) return
     e.stopPropagation()
     e.currentTarget.setPointerCapture(e.pointerId)
     rotateDragPointerId.current = e.pointerId
+    const native = toNative(e.clientX, e.clientY)
+    rotateStartRef.current = {
+      angle: angleBetweenDeg(selectedLayer.transform, native),
+      rotation: selectedLayer.transform.rotation,
+    }
     setIsInteracting(true)
   }
   const handleRotatePointerMove = (e: ReactPointerEvent<SVGCircleElement>) => {
-    if (rotateDragPointerId.current !== e.pointerId || !selectedLayer) return
+    const start = rotateStartRef.current
+    if (rotateDragPointerId.current !== e.pointerId || !selectedLayer || !start) return
     const native = toNative(e.clientX, e.clientY)
     if (debugCoordinates) setDebugPos(native)
-    const dx = native.x - selectedLayer.transform.x
-    const dy = native.y - selectedLayer.transform.y
-    const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI
-    const id = selectedLayer.id
-    onUpdateLayerTransform(id, (t) => ({ ...t, rotation: normalizeRotation(angleDeg + 90) }))
+    const angleDeg = angleBetweenDeg(selectedLayer.transform, native)
+    onUpdateLayerTransform(selectedLayer.id, (t) => ({
+      ...t,
+      rotation: normalizeRotation(start.rotation + angleDeg - start.angle),
+    }))
   }
   const handleRotatePointerEnd = (e: ReactPointerEvent<SVGCircleElement>) => {
     if (rotateDragPointerId.current === e.pointerId) rotateDragPointerId.current = null
     if (pointersRef.current.size === 0) setIsInteracting(false)
   }
 
-  // --- Rotellina del mouse (zoom desktop) — sullo strato selezionato ------
-  const handleWheel = (e: WheelEvent) => {
-    if (!selectedLayer) return
-    e.preventDefault()
-    const factor = Math.exp(-e.deltaY * 0.0015)
-    const id = selectedLayer.id
-    onUpdateLayerTransform(id, (t) => ({ ...t, scale: clampScale(t.scale * factor) }))
-  }
+  // ─── Rotellina del mouse (zoom desktop) ───────────────────────────────────
+  // Registrata a mano con `{ passive: false }`: la prop `onWheel` di React è
+  // "passive" e non permette di fermare lo scorrimento della pagina.
+  const wheelStateRef = useRef({ selectedLayerId, previewOriginal })
+  useEffect(() => {
+    wheelStateRef.current = { selectedLayerId, previewOriginal }
+  }, [selectedLayerId, previewOriginal])
 
-  const handleWrapperPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!debugCoordinates) return
-    setDebugPos(toNative(e.clientX, e.clientY))
+  useEffect(() => {
+    const element = stageRef.current
+    if (!element) return
+    const handleWheel = (event: globalThis.WheelEvent) => {
+      const { selectedLayerId: activeId, previewOriginal: isPreviewing } = wheelStateRef.current
+      if (!activeId || isPreviewing) return
+      event.preventDefault()
+      const factor = Math.exp(-event.deltaY * 0.0015)
+      onUpdateLayerTransform(activeId, (transform) => ({ ...transform, scale: clampScale(transform.scale * factor) }))
+    }
+    element.addEventListener('wheel', handleWheel, { passive: false })
+    return () => element.removeEventListener('wheel', handleWheel)
+  }, [onUpdateLayerTransform])
+
+  const handleStagePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (debugCoordinates) setDebugPos(toNative(e.clientX, e.clientY))
   }
 
   const handleEmptyAreaClick = () => {
-    if (layers.length === 0) {
-      onRequestUpload()
-    } else {
-      onSelectLayer(null)
-    }
+    if (previewOriginal) return
+    if (layers.length === 0) onRequestUpload()
+    else onSelectLayer(null)
   }
+
+  const showCollage = layers.length > 0 && !previewOriginal
+  /** L'area di ritaglio si comporta da pulsante di caricamento solo finché il collage è vuoto. */
+  const isUploadArea = layers.length === 0 && !previewOriginal
 
   const gridLines = useMemo(() => {
     if (!showGrid) return null
@@ -306,233 +570,317 @@ export default function ConfiguratorCanvas({
       const isCenter = i === steps / 2
       const x = (nativeW / steps) * i
       const y = (nativeH / steps) * i
-      lines.push(
-        <line
-          key={`v${i}`}
-          x1={x}
-          y1={0}
-          x2={x}
-          y2={nativeH}
-          stroke="#ffffff"
-          strokeOpacity={isCenter ? 0.35 : 0.12}
-          strokeWidth={isCenter ? nativeW * 0.0015 : nativeW * 0.0008}
-        />,
-      )
-      lines.push(
-        <line
-          key={`h${i}`}
-          x1={0}
-          y1={y}
-          x2={nativeW}
-          y2={y}
-          stroke="#ffffff"
-          strokeOpacity={isCenter ? 0.35 : 0.12}
-          strokeWidth={isCenter ? nativeH * 0.0015 : nativeH * 0.0008}
-        />,
-      )
+      const common = {
+        stroke: '#ffffff',
+        strokeOpacity: isCenter ? 0.35 : 0.12,
+        strokeWidth: (isCenter ? 1.5 : 1) * strokeUnit,
+      }
+      lines.push(<line key={`v${i}`} x1={x} y1={0} x2={x} y2={nativeH} {...common} />)
+      lines.push(<line key={`h${i}`} x1={0} y1={y} x2={nativeW} y2={y} {...common} />)
     }
     return lines
-  }, [showGrid, nativeW, nativeH])
+  }, [showGrid, nativeW, nativeH, strokeUnit])
+
+  const buttonClass =
+    'glass-surface pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-border/70 px-3 py-2 text-xs font-semibold text-ink shadow-lg transition-colors hover:border-primary/60'
 
   return (
     <div className="w-full">
+      {/* Finestra visibile: mostra l'intera foto o, per gli orologi, solo la cassa. */}
       <div
-        ref={wrapperRef}
-        className="relative w-full touch-none select-none overflow-hidden rounded-[2rem] border border-border bg-surface shadow-2xl"
-        style={{ aspectRatio: `${nativeW} / ${nativeH}`, containerType: 'inline-size' }}
+        className="stage-fit relative w-full select-none overflow-hidden rounded-[2rem] border border-border bg-surface shadow-2xl transition-shadow duration-500"
+        style={
+          {
+            aspectRatio: `${view.width} / ${view.height}`,
+            ['--stage-ratio' as string]: view.width / view.height,
+            ...(shellFinish
+              ? { boxShadow: `0 25px 50px -12px rgba(0, 0, 0, 0.75), 0 0 0 1px ${shellFinish.color}55, 0 0 36px -10px ${shellFinish.color}38` }
+              : {}),
+          } as CSSProperties
+        }
+        onDragEnter={handleDragEnter}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        onWheel={handleWheel}
-        onPointerMove={handleWrapperPointerMove}
       >
-        {/* 1. Immagine di base del prodotto */}
-        {baseImageEl ? (
-          <img
-            src={baseImageEl.src}
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-            className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
-          />
-        ) : (
-          <div className="absolute inset-0 animate-pulse bg-surface-2" />
-        )}
-
-        {/* 2. Area ritagliata (solo contorno esterno): tutti gli strati del
-            collage, nell'ordine in cui sono stati aggiunti, oppure l'invito
-            al caricamento se non c'è ancora nessuna immagine. */}
-        <div
-          className="absolute inset-0 cursor-pointer"
-          style={{
-            clipPath: clipPathCss,
-            backgroundColor: layers.length > 0 || isCompoundClip ? undefined : product.emptyAreaColor,
-            fontSize: 'clamp(10px, 2.6cqw, 22px)',
-          }}
-          onClick={handleEmptyAreaClick}
-        >
-          {layers.length > 0 ? (
-            layers.map((layer) => (
-              <img
-                key={layer.id}
-                src={layer.image.element.src}
-                alt="La tua immagine personalizzata"
-                draggable={false}
-                className="absolute"
-                style={{
-                  left: `${(layer.transform.x / nativeW) * 100}%`,
-                  top: `${(layer.transform.y / nativeH) * 100}%`,
-                  width: `${(layer.image.width / nativeW) * 100}%`,
-                  height: `${(layer.image.height / nativeH) * 100}%`,
-                  transform: `translate(-50%, -50%) rotate(${layer.transform.rotation}deg) scale(${layer.transform.scale})`,
-                  transformOrigin: 'center center',
-                  maxWidth: 'none',
-                }}
-              />
-            ))
-          ) : (
-            <UploadPrompt isDraggingFile={isDraggingFile} errorMessage={errorMessage} compact={isCompoundClip} />
-          )}
-        </div>
-
-        {/* 3. Fori (schermo, D-pad, pulsanti...): ridisegnano sopra un ritaglio
-            della FOTO ORIGINALE del prodotto, "richiudendo" quelle aree così
-            che nessuno strato del collage vi compaia mai — nessuna immagine
-            viene mai deformata: tutte restano alla stessa scala 1:1
-            dell'intero prodotto, cambia solo quale porzione è visibile. */}
-        {baseImageEl &&
-          holeClipPaths.map((holeClip, i) => (
+        <div ref={stageRef} className="absolute" style={stageStyle} onPointerMove={handleStagePointerMove}>
+          {/* 1. Foto del prodotto */}
+          {baseImageEl ? (
             <img
-              key={i}
               src={baseImageEl.src}
               alt=""
               aria-hidden="true"
               draggable={false}
+              width={nativeW}
+              height={nativeH}
               className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
-              style={{ clipPath: holeClip }}
             />
-          ))}
-
-        {/* 4. Eventuale livello sopra (vetro/riflesso), non interattivo */}
-        {overlayImageEl && (
-          <img
-            src={overlayImageEl.src}
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-            className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
-          />
-        )}
-
-        {/* 5. Overlay di editing: griglia, guide, contorno e maniglie */}
-        <svg
-          className="absolute inset-0 h-full w-full"
-          viewBox={`0 0 ${nativeW} ${nativeH}`}
-          style={{ pointerEvents: 'none' }}
-        >
-          {/* Una superficie interattiva per OGNI strato, nello stesso ordine
-              di sovrapposizione delle immagini: in SVG l'elemento disegnato
-              per ultimo riceve per primo i click nelle zone di sovrapposizione,
-              quindi non serve alcun hit-test manuale — clic e trascinamento
-              "prendono" sempre lo strato visivamente più in alto in quel punto. */}
-          {layers.map((layer) => (
-            <rect
-              key={layer.id}
-              x={-layer.image.width / 2}
-              y={-layer.image.height / 2}
-              width={layer.image.width}
-              height={layer.image.height}
-              transform={`translate(${layer.transform.x} ${layer.transform.y}) rotate(${layer.transform.rotation}) scale(${layer.transform.scale})`}
-              fill="transparent"
-              style={{
-                pointerEvents: 'all',
-                cursor: isInteracting && layer.id === selectedLayerId ? 'grabbing' : 'grab',
-                touchAction: 'none',
-              }}
-              onPointerDown={handleLayerPointerDown(layer.id)}
-              onPointerMove={handleSurfacePointerMove}
-              onPointerUp={handleSurfacePointerEnd}
-              onPointerCancel={handleSurfacePointerEnd}
-            />
-          ))}
-
-          {gridLines}
-
-          {snap.x && (
-            <line x1={clipCenter.x} y1={0} x2={clipCenter.x} y2={nativeH} stroke="#e8b04b" strokeWidth={nativeW * 0.0025} strokeDasharray={`${nativeW * 0.01} ${nativeW * 0.008}`} />
-          )}
-          {snap.y && (
-            <line x1={0} y1={clipCenter.y} x2={nativeW} y2={clipCenter.y} stroke="#e8b04b" strokeWidth={nativeH * 0.0025} strokeDasharray={`${nativeH * 0.01} ${nativeH * 0.008}`} />
+          ) : baseImageFailed ? (
+            <div className="absolute inset-0 flex items-center justify-center bg-surface-2 p-6 text-center text-sm text-ink-muted">
+              {t('configuratorCanvas.baseImageError')}
+            </div>
+          ) : (
+            <div className="absolute inset-0 animate-pulse bg-surface-2" />
           )}
 
-          <path
-            d={clipOutlineD}
-            fill="none"
-            stroke="#ffffff"
-            strokeOpacity={0.55}
-            strokeWidth={Math.max(2, nativeW * 0.0018)}
-            strokeDasharray={`${nativeW * 0.012} ${nativeW * 0.008}`}
-          />
+          {/* 2. Area personalizzabile (solo contorno esterno): gli strati del
+              collage con le ombre della scocca, oppure l'invito al caricamento.
+              Finché il collage è vuoto l'area È il pulsante di caricamento,
+              raggiungibile anche da tastiera. */}
+          <div
+            className={previewOriginal ? 'absolute inset-0' : 'absolute inset-0 cursor-pointer'}
+            style={{ clipPath: clipPathCss, fontSize: `clamp(10px, ${2.6 * (view.width / nativeW)}cqw, 22px)` }}
+            onClick={handleEmptyAreaClick}
+            {...(isUploadArea
+              ? {
+                  role: 'button',
+                  tabIndex: 0,
+                  'aria-label': t('configuratorCanvas.uploadAria'),
+                  onKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      onRequestUpload()
+                    }
+                  },
+                }
+              : {})}
+          >
+            {showCollage ? (
+              layers.map((layer, index) => (
+                <CollageLayerView
+                  key={layer.id}
+                  layer={layer}
+                  alt={t('configuratorCanvas.layerAlt', { index: index + 1 })}
+                  nativeW={nativeW}
+                  nativeH={nativeH}
+                  shadingSrc={shadingImageEl?.src ?? null}
+                />
+              ))
+            ) : previewOriginal ? null : (
+              <UploadPrompt isDraggingFile={isDraggingFile} errorMessage={errorMessage} compact={isCompoundClip} />
+            )}
+          </div>
 
-          {selectedLayer && corners.length === 4 && (
-            <>
-              {/* Contorno tratteggiato che evidenzia quale strato è selezionato: con più immagini nel collage, serve a capire subito quale si sta per spostare/ridimensionare. */}
-              <polygon
-                points={corners.map((c) => `${c.x},${c.y}`).join(' ')}
+          {/* 3. Fori (schermo, tasti): ridisegnano sopra un ritaglio della foto
+              originale, così nessuno strato del collage vi compare mai. */}
+          {baseImageEl &&
+            holeClipPaths.map((holeClip, i) => (
+              <img
+                key={i}
+                src={baseImageEl.src}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+                style={{ clipPath: holeClip }}
+              />
+            ))}
+
+          {/* 4. Eventuale livello sopra (es. cifre del display), non interattivo */}
+          {overlayImageEl && (
+            <img
+              src={overlayImageEl.src}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+            />
+          )}
+
+          {/* 5. Overlay di editing: zone cliccabili, griglia, guide, contorno e maniglie */}
+          {!previewOriginal && (
+            <svg
+              className="absolute inset-0 h-full w-full"
+              viewBox={`0 0 ${nativeW} ${nativeH}`}
+              style={{ pointerEvents: 'none' }}
+            >
+              <defs>
+                <clipPath id={clipId}>
+                  <path d={clipOuterD} />
+                </clipPath>
+              </defs>
+
+              {/* Una superficie per OGNI strato, nello stesso ordine delle
+                  immagini (l'ultima riceve per prima i clic). Sono ritagliate
+                  sull'area personalizzabile: le parti di un'immagine che
+                  escono dall'area sono invisibili, quindi non devono nemmeno
+                  "rubare" i clic o il trascinamento. */}
+              <g clipPath={`url(#${clipId})`}>
+                {layers.map((layer) => (
+                  <rect
+                    key={layer.id}
+                    x={-layer.image.width / 2}
+                    y={-layer.image.height / 2}
+                    width={layer.image.width}
+                    height={layer.image.height}
+                    transform={`translate(${layer.transform.x} ${layer.transform.y}) rotate(${layer.transform.rotation}) scale(${layer.transform.scale})`}
+                    fill="transparent"
+                    style={{
+                      pointerEvents: 'all',
+                      cursor: isInteracting && layer.id === selectedLayerId ? 'grabbing' : 'grab',
+                    }}
+                    onPointerDown={handleLayerPointerDown(layer.id)}
+                    onPointerMove={handleSurfacePointerMove}
+                    onPointerUp={handleSurfacePointerEnd}
+                    onPointerCancel={handleSurfacePointerEnd}
+                  />
+                ))}
+              </g>
+
+              {gridLines}
+
+              {snap.x && (
+                <line
+                  x1={clipCenter.x}
+                  y1={0}
+                  x2={clipCenter.x}
+                  y2={nativeH}
+                  stroke="#e8b04b"
+                  strokeWidth={2 * strokeUnit}
+                  strokeDasharray={`${8 * strokeUnit} ${6 * strokeUnit}`}
+                />
+              )}
+              {snap.y && (
+                <line
+                  x1={0}
+                  y1={clipCenter.y}
+                  x2={nativeW}
+                  y2={clipCenter.y}
+                  stroke="#e8b04b"
+                  strokeWidth={2 * strokeUnit}
+                  strokeDasharray={`${8 * strokeUnit} ${6 * strokeUnit}`}
+                />
+              )}
+
+              <path
+                d={clipOutlineD}
                 fill="none"
-                stroke="#e8b04b"
-                strokeOpacity={0.85}
-                strokeWidth={Math.max(2, nativeW * 0.0022)}
-                strokeDasharray={`${nativeW * 0.01} ${nativeW * 0.007}`}
+                stroke="#ffffff"
+                strokeOpacity={0.55}
+                strokeWidth={1.5 * strokeUnit}
+                strokeDasharray={`${8 * strokeUnit} ${6 * strokeUnit}`}
               />
 
-              {rotateHandlePos && (
-                <line
-                  x1={selectedLayer.transform.x}
-                  y1={selectedLayer.transform.y}
-                  x2={rotateHandlePos.x}
-                  y2={rotateHandlePos.y}
-                  stroke="#ffffff"
-                  strokeOpacity={0.6}
-                  strokeWidth={nativeW * 0.0015}
-                />
+              {selectedLayer && corners.length === 4 && (
+                <>
+                  {/* Contorno tratteggiato dello strato selezionato. */}
+                  <polygon
+                    points={corners.map((c) => `${c.x},${c.y}`).join(' ')}
+                    fill="none"
+                    stroke="#e8b04b"
+                    strokeOpacity={0.85}
+                    strokeWidth={2 * strokeUnit}
+                    strokeDasharray={`${8 * strokeUnit} ${6 * strokeUnit}`}
+                  />
+                  {rotateHandlePos && (
+                    <line
+                      x1={selectedLayer.transform.x}
+                      y1={selectedLayer.transform.y}
+                      x2={rotateHandlePos.x}
+                      y2={rotateHandlePos.y}
+                      stroke="#ffffff"
+                      strokeOpacity={0.6}
+                      strokeWidth={1.5 * strokeUnit}
+                    />
+                  )}
+                  {corners.map((corner, i) => (
+                    <g key={i}>
+                      <circle
+                        cx={corner.x}
+                        cy={corner.y}
+                        r={handleRadius}
+                        fill="#ffffff"
+                        stroke="#c1272d"
+                        strokeWidth={handleRadius * 0.25}
+                      />
+                      {/* Area toccabile più grande della maniglia visibile. */}
+                      <circle
+                        cx={corner.x}
+                        cy={corner.y}
+                        r={handleHitRadius}
+                        fill="transparent"
+                        style={{ pointerEvents: 'all', cursor: 'nwse-resize' }}
+                        onPointerDown={handleCornerPointerDown}
+                        onPointerMove={handleCornerPointerMove}
+                        onPointerUp={handleCornerPointerEnd}
+                        onPointerCancel={handleCornerPointerEnd}
+                      />
+                    </g>
+                  ))}
+                  {rotateHandlePos && (
+                    <g>
+                      <circle
+                        cx={rotateHandlePos.x}
+                        cy={rotateHandlePos.y}
+                        r={handleRadius}
+                        fill="#e8b04b"
+                        stroke="#ffffff"
+                        strokeWidth={handleRadius * 0.25}
+                      />
+                      <circle
+                        cx={rotateHandlePos.x}
+                        cy={rotateHandlePos.y}
+                        r={handleHitRadius}
+                        fill="transparent"
+                        style={{ pointerEvents: 'all', cursor: 'grab' }}
+                        onPointerDown={handleRotatePointerDown}
+                        onPointerMove={handleRotatePointerMove}
+                        onPointerUp={handleRotatePointerEnd}
+                        onPointerCancel={handleRotatePointerEnd}
+                      />
+                    </g>
+                  )}
+                </>
               )}
-              {corners.map((corner, i) => (
-                <circle
-                  key={i}
-                  cx={corner.x}
-                  cy={corner.y}
-                  r={handleRadius}
-                  fill="#ffffff"
-                  stroke="#c1272d"
-                  strokeWidth={handleRadius * 0.25}
-                  style={{ pointerEvents: 'all', cursor: 'nwse-resize', touchAction: 'none' }}
-                  onPointerDown={handleCornerPointerDown}
-                  onPointerMove={handleCornerPointerMove}
-                  onPointerUp={handleCornerPointerEnd}
-                  onPointerCancel={handleCornerPointerEnd}
-                />
-              ))}
-              {rotateHandlePos && (
-                <circle
-                  cx={rotateHandlePos.x}
-                  cy={rotateHandlePos.y}
-                  r={handleRadius}
-                  fill="#e8b04b"
-                  stroke="#ffffff"
-                  strokeWidth={handleRadius * 0.25}
-                  style={{ pointerEvents: 'all', cursor: 'grab', touchAction: 'none' }}
-                  onPointerDown={handleRotatePointerDown}
-                  onPointerMove={handleRotatePointerMove}
-                  onPointerUp={handleRotatePointerEnd}
-                  onPointerCancel={handleRotatePointerEnd}
-                />
-              )}
-            </>
+            </svg>
           )}
-        </svg>
+        </div>
 
-        {debugCoordinates && debugPos && (
+        {/* Comandi sovrapposti alla finestra */}
+        <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {previewOriginal && (
+              <span
+                aria-hidden="true"
+                className="glass-surface inline-flex items-center gap-1.5 rounded-full border border-border/60 px-3 py-1.5 text-xs font-semibold text-ink"
+              >
+                <Eye className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} />
+              </span>
+            )}
+            {editorView && (
+              <button type="button" onClick={() => setZoomed((current) => !current)} className={buttonClass}>
+                {zoomed ? (
+                  <Maximize2 className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <ZoomIn className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} aria-hidden="true" />
+                )}
+                {zoomed ? t('configuratorCanvas.showWhole') : t('configuratorCanvas.zoomIn')}
+              </button>
+            )}
+            {shellFinish && !previewOriginal && (
+              <span className="glass-surface inline-flex items-center gap-1.5 rounded-full border border-border/70 px-3 py-1.5 text-[11px] font-semibold text-ink shadow-lg">
+                <span
+                  aria-hidden="true"
+                  className={shellFinish.translucent ? 'swatch-glass h-3 w-3 rounded-full' : 'h-3 w-3 rounded-full border border-white/25'}
+                  style={
+                    shellFinish.translucent
+                      ? ({ ['--swatch-color' as string]: shellFinish.color } as CSSProperties)
+                      : { backgroundColor: shellFinish.color }
+                  }
+                />
+                {t('configuratorCanvas.shellBadge', { label: shellFinish.label })}
+              </span>
+            )}
+          </div>
+          {selectedLayer && !previewOriginal && (
+            <button type="button" onClick={() => onSelectLayer(null)} className={buttonClass}>
+              <Check className="h-3.5 w-3.5 text-success" strokeWidth={2} aria-hidden="true" />
+              {t('configuratorCanvas.done')}
+            </button>
+          )}
+        </div>
+
+        {debugCoordinates && debugPos && !previewOriginal && (
           <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-black/70 px-2 py-1 font-mono text-xs text-accent">
             x: {Math.round(debugPos.x)}, y: {Math.round(debugPos.y)}
           </div>
@@ -541,3 +889,10 @@ export default function ConfiguratorCanvas({
     </div>
   )
 }
+
+/**
+ * `memo`: il componente padre si aggiorna a ogni movimento del dito durante
+ * un trascinamento; il canvas si ridisegna solo quando cambia qualcosa che lo
+ * riguarda.
+ */
+export default memo(ConfiguratorCanvas)

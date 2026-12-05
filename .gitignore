@@ -31,3 +31,19 @@ pnpm-debug.log*
 
 # Variabili d'ambiente aggiuntive
 .env.*.local
+
+# Archivi e file temporanei di lavoro.
+# Nella cartella del progetto c'era un archivio da 36 MB
+# (.tmp-repro-archive.tar.gz) non ignorato: se un file del genere finisce in un
+# commit, il repository se lo porta dietro per sempre anche dopo averlo
+# cancellato. Controlla con:
+#   git log --all --oneline -- .tmp-repro-archive.tar.gz
+*.tar.gz
+*.zip
+.tmp-*
+# Foto sorgente ad alta risoluzione dei prodotti: servono solo per preparare
+# le immagini in public/products/ e pesano decine di MB.
+Immagini/
+
+# Materiale di lavoro consegnato da Claude (da spostare al suo posto, vedi MODIFICHE.md).
+Claude outputs/

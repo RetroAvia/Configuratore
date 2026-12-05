@@ -13,11 +13,46 @@ export interface ImageTransform {
   rotation: number
 }
 
-export const MIN_SCALE = 0.05
-export const MAX_SCALE = 8
+/**
+ * Limiti della scala, espressi rispetto ai pixel della foto caricata.
+ *
+ * Sono volutamente larghi: una foto da telefono (anche 8.000 px di lato) deve
+ * poter diventare un piccolo dettaglio del collage, e un'icona da 64 px deve
+ * poter coprire tutto il display di un Casio. Con i vecchi limiti (0,05–8) né
+ * l'una né l'altra cosa era possibile. La slider resta comoda perché è
+ * logaritmica (vedi `SCALE_SLIDER_STEPS`).
+ */
+export const MIN_SCALE = 0.01
+export const MAX_SCALE = 16
 
 export function clampScale(scale: number): number {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale))
+}
+
+/**
+ * Numero di tacche della slider "Dimensione".
+ *
+ * La slider NON è lineare: con una scala che va da 0,05 a 8, una slider
+ * lineare concentrerebbe tutto l'intervallo davvero usato (grosso modo fra
+ * 0,3 e 2) nei primi tre centimetri della barra, rendendo impossibile una
+ * regolazione fine proprio dove serve. Con una scala logaritmica ogni tacca
+ * cambia la dimensione della stessa PERCENTUALE, che è il modo in cui
+ * l'occhio percepisce un ingrandimento: il controllo risulta uniforme su
+ * tutta la corsa.
+ */
+export const SCALE_SLIDER_STEPS = 1000
+
+/** Converte una scala reale nella posizione corrispondente della slider (0…SCALE_SLIDER_STEPS). */
+export function scaleToSliderValue(scale: number): number {
+  const clamped = clampScale(scale)
+  const ratio = Math.log(clamped / MIN_SCALE) / Math.log(MAX_SCALE / MIN_SCALE)
+  return Math.round(ratio * SCALE_SLIDER_STEPS)
+}
+
+/** Converte la posizione della slider nella scala reale corrispondente. */
+export function sliderValueToScale(value: number): number {
+  const ratio = Math.min(1, Math.max(0, value / SCALE_SLIDER_STEPS))
+  return clampScale(MIN_SCALE * Math.pow(MAX_SCALE / MIN_SCALE, ratio))
 }
 
 /** Normalizza un angolo in gradi nell'intervallo (-180, 180], più leggibile in UI. */
@@ -44,9 +79,36 @@ export function computeCoverTransform(
   rotation = 0,
 ): ImageTransform {
   const center = getClipAreaCenter(clip)
+  return {
+    x: center.x,
+    y: center.y,
+    scale: clampScale(getCoverScale(clip, naturalWidth, naturalHeight, rotation)),
+    rotation,
+  }
+}
+
+/**
+ * Scala minima con cui un'immagine (eventualmente ruotata) copre per intero
+ * il rettangolo che racchiude l'area personalizzabile.
+ *
+ * Con l'immagine dritta basta confrontare larghezze e altezze; ruotata, deve
+ * contenere tutti e quattro gli angoli dell'area. Riportando quegli angoli
+ * nel sistema di riferimento dell'immagine (rotazione inversa) si ottengono
+ * le due semi-estensioni da coprire:
+ *
+ *   x = (L·|cos θ| + A·|sen θ|) / 2      y = (L·|sen θ| + A·|cos θ|) / 2
+ *
+ * dove L × A è l'area. Prima "Centra automaticamente" ignorava la rotazione
+ * e lasciava scoperti gli angoli di un'immagine ruotata.
+ */
+export function getCoverScale(clip: ClipShape, naturalWidth: number, naturalHeight: number, rotation = 0): number {
   const bounds = getClipAreaBounds(clip)
-  const scale = clampScale(Math.max(bounds.width / naturalWidth, bounds.height / naturalHeight))
-  return { x: center.x, y: center.y, scale, rotation }
+  const radians = (rotation * Math.PI) / 180
+  const cos = Math.abs(Math.cos(radians))
+  const sin = Math.abs(Math.sin(radians))
+  const neededWidth = bounds.width * cos + bounds.height * sin
+  const neededHeight = bounds.width * sin + bounds.height * cos
+  return Math.max(neededWidth / Math.max(1, naturalWidth), neededHeight / Math.max(1, naturalHeight))
 }
 
 /**

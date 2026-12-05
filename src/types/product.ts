@@ -6,6 +6,7 @@
  * in `src/data/products/*.ts`. Aggiungere un nuovo prodotto o una nuova
  * categoria NON richiede mai di modificare questo file.
  */
+import type { Localized } from '../i18n/locale'
 
 /**
  * Forma "semplice" dell'area di ritaglio — un singolo contorno, senza fori.
@@ -62,6 +63,28 @@ export interface CompoundClipShape {
 export type ClipShape = SimpleClipShape | CompoundClipShape
 
 /**
+ * Condizione che rende disponibile un'opzione (o un intero gruppo) solo in
+ * presenza di una certa scelta fatta in un ALTRO gruppo.
+ *
+ * Serve a impedire preventivi impossibili: senza questo vincolo un cliente
+ * potrebbe scegliere "Solo Game Boy (senza modifiche)" e insieme un display
+ * IPS e un kit LED — combinazione che poi andrebbe rinegoziata a mano,
+ * facendo perdere tempo a lui e credibilità al preventivo.
+ *
+ * Quando la condizione non è soddisfatta l'opzione viene mostrata
+ * disattivata (con la spiegazione del perché) e non può essere selezionata;
+ * se era già selezionata, la selezione ricade automaticamente sulla prima
+ * opzione disponibile del gruppo — così il totale non conta mai una voce
+ * impossibile.
+ */
+export interface OptionRequirement {
+  /** Id del gruppo da cui dipende la disponibilità. */
+  groupId: string
+  /** Id delle opzioni di quel gruppo che soddisfano la condizione (ne basta una). */
+  optionIds: string[]
+}
+
+/**
  * Una singola opzione selezionabile all'interno di un gruppo di modifiche
  * (es. "Con scocca semplice" dentro al gruppo "Livello di Modifica").
  *
@@ -87,6 +110,16 @@ export interface PriceOptionValue {
   priceDelta: number
   /** Nota breve mostrata accanto all'etichetta, tra parentesi (es. "USB-C"). */
   note?: string
+  /** Traduzioni di `label` per le lingue diverse dall'italiano (vedi `tr()` in `i18n/locale.ts`). */
+  labelI18n?: Localized
+  /** Traduzioni di `note`. */
+  noteI18n?: Localized
+  /**
+   * Condizioni che devono essere TUTTE soddisfatte perché questa opzione sia
+   * selezionabile (vedi `OptionRequirement`). Se omesso, l'opzione è sempre
+   * disponibile.
+   */
+  requires?: OptionRequirement[]
 }
 
 /** Un gruppo di opzioni mutuamente esclusive: esattamente una selezionata, come un set di radio button. */
@@ -112,6 +145,19 @@ export interface PriceOptionGroup {
    * del modding (es. cosa sia un "Kit LED" o un pannello "IPS V3").
    */
   info?: string
+  /** Traduzioni di `title`. */
+  titleI18n?: Localized
+  /** Traduzioni di `helperText`. */
+  helperTextI18n?: Localized
+  /** Traduzioni di `info`. */
+  infoI18n?: Localized
+  /**
+   * Condizioni che devono essere TUTTE soddisfatte perché l'INTERO gruppo
+   * sia disponibile (es. "Colore Scocca" ha senso solo se si è scelto di
+   * montare una scocca nuova). Quando non lo sono, il gruppo resta visibile
+   * ma disattivato, con la spiegazione del perché.
+   */
+  requires?: OptionRequirement[]
 }
 
 /**
@@ -124,9 +170,13 @@ export interface ProductPricing {
   basePrice: number
   /** Etichetta mostrata accanto al prezzo di partenza nel riepilogo (es. "Immagine personalizzata"). */
   baseLabel: string
+  /** Traduzioni di `baseLabel`. */
+  baseLabelI18n?: Localized
   groups: PriceOptionGroup[]
   /** Testo segnaposto del campo note libere, mostrato sotto ai gruppi di opzioni. */
   notesPlaceholder: string
+  /** Traduzioni di `notesPlaceholder`. */
+  notesPlaceholderI18n?: Localized
 }
 
 export interface ProductConfig {
@@ -138,10 +188,16 @@ export interface ProductConfig {
   categorySlug: string
   /** Breve descrizione mostrata nelle card e nella pagina del configuratore. */
   description: string
+  /** Traduzioni di `description` (il `name`, essendo un nome di modello/marchio, resta invariato in ogni lingua). */
+  descriptionI18n?: Localized
   /**
-   * Percorso (in `public/`) dell'immagine miniatura usata nelle card di
-   * elenco. Può coincidere con `baseImage` se non hai ancora una miniatura
-   * dedicata e ottimizzata.
+   * Percorso (in `public/`) della miniatura usata nelle card di elenco.
+   *
+   * Dev'essere un'immagine PICCOLA e dedicata (indicativamente 480px di lato
+   * lungo, formato WebP): puntarla su `baseImage` funziona, ma costringe la
+   * pagina di categoria a scaricare tre immagini da centinaia di kilobyte per
+   * mostrare tre francobolli. Per le anteprime social e i dati strutturati
+   * viene invece usata `baseImage`, che è ad alta risoluzione.
    */
   thumbnail: string
   /**
@@ -158,6 +214,21 @@ export interface ProductConfig {
    */
   overlayImage?: string
   /**
+   * Percorso opzionale di una "mappa delle ombre" in scala di grigi, grande
+   * quanto `baseImage`, ricavata dalla foto del prodotto (vedi
+   * `scripts/genera-ombre.py`). Viene moltiplicata sopra all'immagine del
+   * cliente, dentro all'area personalizzabile: bordi, rilievi, griglia
+   * dell'altoparlante e ombre della scocca tornano visibili e la grafica non
+   * sembra più "incollata" piatta sopra la foto.
+   */
+  shadingImage?: string
+  /**
+   * Immagine per l'anteprima dei link sui social (Open Graph), 1200 × 630
+   * (generata con `scripts/genera-anteprime-social.py`). Se manca si usa
+   * `baseImage`.
+   */
+  socialImage?: string
+  /**
    * Dimensioni native (in pixel) dell'immagine di base: determinano la
    * risoluzione del canvas di lavoro e dell'immagine esportata.
    */
@@ -167,8 +238,13 @@ export interface ProductConfig {
   }
   /** Area in cui l'immagine caricata dall'utente viene ritagliata. */
   clipArea: ClipShape
-  /** Colore di sfondo mostrato nell'area di ritaglio prima del caricamento di un'immagine. */
-  emptyAreaColor?: string
+  /**
+   * Inquadratura iniziale dell'editor, in pixel della foto. Serve quando
+   * l'area da personalizzare è piccola rispetto alla foto (il display di un
+   * orologio): l'editor parte ingrandito su questa porzione, con un pulsante
+   * per vedere il prodotto intero. Non cambia né le coordinate né l'export.
+   */
+  editorView?: { x: number; y: number; width: number; height: number }
   /** Nome del file suggerito per il download del risultato finale (es. "casio-f91w-personalizzato.png"). */
   exportFileName: string
   /**
@@ -187,4 +263,8 @@ export interface CategoryConfig {
   description: string
   /** Emoji o breve simbolo usato come icona nella home (nessun asset da caricare). */
   icon: string
+  /** Traduzioni di `name`. */
+  nameI18n?: Localized
+  /** Traduzioni di `description`. */
+  descriptionI18n?: Localized
 }
