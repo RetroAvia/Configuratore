@@ -14,12 +14,17 @@ type Value = string | ((vars: Vars) => string)
 const it = {
   'header.instagramAria': 'RetroAvia su Instagram',
   'header.instagramTitle': 'Seguici su Instagram',
+  'header.homeSite': 'Sito RetroAvia',
+  'header.gallery': 'Galleria',
   'header.mute': 'Disattiva i suoni',
   'header.unmute': 'Attiva i suoni',
   'header.languageLabel': 'Cambia lingua',
 
   'footer.eyebrow': 'Seguici in volo',
   'footer.subtitle': 'Nuovi modelli, personalizzazioni e retroscena direttamente dal laboratorio.',
+  'footer.ecosystemHome': 'RetroAvia Home',
+  'footer.ecosystemGallery': 'Galleria completa',
+  'footer.ecosystemGame': 'The Dark Chronicles',
   'footer.privacyNote': 'Le immagini che carichi restano nel tuo browser: arrivano a RetroAvia solo quando decidi tu di inviarle.',
   'footer.copyright': ((vars: Vars) => `© ${vars.year} RetroAvia Lab.`) as Value,
 
@@ -57,6 +62,7 @@ const it = {
   'notFoundPage.metaTitle': 'Pagina non trovata — RetroAvia Lab',
 
   'configuratorPage.notFoundMetaTitle': 'Prodotto non trovato — RetroAvia Lab',
+  'configuratorPage.switchModel': 'Cambia modello:',
   'configuratorPage.metaPriceSuffix': ((vars: Vars) => `, a partire da ${vars.price}`) as Value,
   'configuratorPage.metaDescription': ((vars: Vars) =>
     `Personalizza il tuo ${vars.productName} con una tua immagine${vars.priceText}. ${vars.description}`) as Value,
@@ -280,12 +286,17 @@ export type { TranslationKey }
 const en: Record<TranslationKey, Value> = {
   'header.instagramAria': 'RetroAvia on Instagram',
   'header.instagramTitle': 'Follow us on Instagram',
+  'header.homeSite': 'RetroAvia Site',
+  'header.gallery': 'Gallery',
   'header.mute': 'Mute sounds',
   'header.unmute': 'Unmute sounds',
   'header.languageLabel': 'Change language',
 
   'footer.eyebrow': 'Follow our flight',
   'footer.subtitle': 'New models, customizations and behind-the-scenes straight from the lab.',
+  'footer.ecosystemHome': 'RetroAvia Home',
+  'footer.ecosystemGallery': 'Full Gallery',
+  'footer.ecosystemGame': 'The Dark Chronicles',
   'footer.privacyNote': 'The images you upload stay in your browser: they reach RetroAvia only when you choose to send them.',
   'footer.copyright': (vars) => `© ${vars.year} RetroAvia Lab.`,
 
@@ -322,6 +333,7 @@ const en: Record<TranslationKey, Value> = {
   'notFoundPage.metaTitle': 'Page not found — RetroAvia Lab',
 
   'configuratorPage.notFoundMetaTitle': 'Product not found — RetroAvia Lab',
+  'configuratorPage.switchModel': 'Switch model:',
   'configuratorPage.metaPriceSuffix': (vars) => `, from ${vars.price}`,
   'configuratorPage.metaDescription': (vars) =>
     `Customize your ${vars.productName} with your own image${vars.priceText}. ${vars.description}`,
@@ -536,12 +548,17 @@ const en: Record<TranslationKey, Value> = {
 const es: Record<TranslationKey, Value> = {
   'header.instagramAria': 'RetroAvia en Instagram',
   'header.instagramTitle': 'Síguenos en Instagram',
+  'header.homeSite': 'Sitio RetroAvia',
+  'header.gallery': 'Galería',
   'header.mute': 'Silenciar sonidos',
   'header.unmute': 'Activar sonidos',
   'header.languageLabel': 'Cambiar idioma',
 
   'footer.eyebrow': 'Síguenos en vuelo',
   'footer.subtitle': 'Nuevos modelos, personalizaciones y detrás de escena directamente del laboratorio.',
+  'footer.ecosystemHome': 'RetroAvia Home',
+  'footer.ecosystemGallery': 'Galería completa',
+  'footer.ecosystemGame': 'The Dark Chronicles',
   'footer.privacyNote': 'Las imágenes que subes se quedan en tu navegador: llegan a RetroAvia solo cuando tú decides enviarlas.',
   'footer.copyright': (vars) => `© ${vars.year} RetroAvia Lab.`,
 
@@ -578,6 +595,7 @@ const es: Record<TranslationKey, Value> = {
   'notFoundPage.metaTitle': 'Página no encontrada — RetroAvia Lab',
 
   'configuratorPage.notFoundMetaTitle': 'Producto no encontrado — RetroAvia Lab',
+  'configuratorPage.switchModel': 'Cambiar modelo:',
   'configuratorPage.metaPriceSuffix': (vars) => `, desde ${vars.price}`,
   'configuratorPage.metaDescription': (vars) =>
     `Personaliza tu ${vars.productName} con tu propia imagen${vars.priceText}. ${vars.description}`,
@@ -793,12 +811,17 @@ const es: Record<TranslationKey, Value> = {
 const fr: Record<TranslationKey, Value> = {
   'header.instagramAria': 'RetroAvia sur Instagram',
   'header.instagramTitle': 'Suivez-nous sur Instagram',
+  'header.homeSite': 'Site RetroAvia',
+  'header.gallery': 'Galerie',
   'header.mute': 'Couper le son',
   'header.unmute': 'Activer le son',
   'header.languageLabel': 'Changer de langue',
 
   'footer.eyebrow': 'Suivez notre vol',
   'footer.subtitle': 'Nouveaux modèles, personnalisations et coulisses directement du laboratoire.',
+  'footer.ecosystemHome': 'RetroAvia Accueil',
+  'footer.ecosystemGallery': 'Galerie complète',
+  'footer.ecosystemGame': 'The Dark Chronicles',
   'footer.privacyNote': 'Les images que vous importez restent dans votre navigateur : elles ne parviennent à RetroAvia que lorsque vous décidez de les envoyer.',
   'footer.copyright': (vars) => `© ${vars.year} RetroAvia Lab.`,
 
@@ -835,6 +858,7 @@ const fr: Record<TranslationKey, Value> = {
   'notFoundPage.metaTitle': 'Page introuvable — RetroAvia Lab',
 
   'configuratorPage.notFoundMetaTitle': 'Produit introuvable — RetroAvia Lab',
+  'configuratorPage.switchModel': 'Changer de modèle :',
   'configuratorPage.metaPriceSuffix': (vars) => `, à partir de ${vars.price}`,
   'configuratorPage.metaDescription': (vars) =>
     `Personnalisez votre ${vars.productName} avec votre propre image${vars.priceText}. ${vars.description}`,

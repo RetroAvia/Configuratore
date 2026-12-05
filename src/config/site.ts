@@ -41,6 +41,11 @@ export const RETROAVIA_EMAIL = 'retroaviaofficial@gmail.com'
 export const RETROAVIA_INSTAGRAM_HANDLE = 'retroavia_'
 export const RETROAVIA_INSTAGRAM_DM = `https://ig.me/m/${RETROAVIA_INSTAGRAM_HANDLE}`
 export const RETROAVIA_INSTAGRAM_PROFILE = `https://www.instagram.com/${RETROAVIA_INSTAGRAM_HANDLE}/`
+export const RETROAVIA_HOME_URL = 'https://retroavia.github.io/RetroAvia/'
+export const RETROAVIA_GALLERY_URL = 'https://retroavia.github.io/Galleria/'
+export const RETROAVIA_GAME_URL = 'https://thedarkchronicles.vercel.app/'
+export const RETROAVIA_EBAY_URL = 'https://www.ebay.it/usr/retroavia'
+export const RETROAVIA_WALLAPOP_URL = 'https://it.wallapop.com/user/retroa-445893284'
 
 /**
  * Numero WhatsApp in formato internazionale SENZA "+", spazi o trattini

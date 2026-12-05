@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { getCategory } from '../data/categories'
-import { getProduct } from '../data/products'
+import { getProduct, getProductsByCategory } from '../data/products'
 import NotFoundPage from './NotFoundPage'
 import ConfiguratorCanvas from '../components/configurator/ConfiguratorCanvas'
 import Toolbar from '../components/configurator/Toolbar'
@@ -798,6 +798,41 @@ export default function ConfiguratorPage() {
           {tr(product.description, product.descriptionI18n)}
         </p>
       </div>
+
+      {(() => {
+        const siblings = getProductsByCategory(category.slug)
+        if (siblings.length <= 1) return null
+        return (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-ink-muted">{t('configuratorPage.switchModel')}</span>
+            {siblings.map((sibling) => {
+              const isCurrent = sibling.slug === product.slug
+              return (
+                <Link
+                  key={sibling.slug}
+                  to={`/${sibling.categorySlug}/${sibling.slug}`}
+                  onClick={() => !isCurrent && playBack()}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  className={
+                    isCurrent
+                      ? 'inline-flex items-center gap-2 rounded-full border border-accent/60 bg-accent/15 px-3 py-1 text-xs font-semibold text-ink shadow-sm'
+                      : 'inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink-muted transition-colors hover:border-primary/60 hover:text-ink'
+                  }
+                >
+                  <img
+                    src={sibling.thumbnail}
+                    alt=""
+                    width={16}
+                    height={16}
+                    className="h-4 w-4 rounded-sm object-contain"
+                  />
+                  <span>{sibling.name}</span>
+                </Link>
+              )
+            })}
+          </div>
+        )
+      })()}
 
       <div className="mt-6 grid grid-cols-1 gap-8 sm:mt-10 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* Su computer l'anteprima resta visibile mentre si scorrono gli strumenti. */}

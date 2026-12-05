@@ -20,7 +20,7 @@ export default function CategoryCard({ category }: CategoryCardProps) {
   return (
     <Link
       to={`/${category.slug}`}
-      className="group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-surface p-7 shadow-lg transition-all duration-500 ease-fluid hover:-translate-y-1.5 hover:border-primary/60 hover:shadow-2xl hover:shadow-primary/10 sm:p-8"
+      className="group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-surface p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_36px_-18px_rgba(0,0,0,0.75)] transition-all duration-500 ease-fluid hover:-translate-y-1.5 hover:border-primary/60 hover:shadow-[inset_0_1px_0_rgba(232,176,75,0.22),0_25px_50px_-12px_rgba(193,39,45,0.18)] sm:p-8"
     >
       {/* Alone di colore sempre leggermente visibile (non solo in hover): dà profondità al riquadro anche a riposo, invece di un unico piano di colore piatto. */}
       <div

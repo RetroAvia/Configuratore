@@ -1,6 +1,14 @@
 import InstagramIcon from '../icons/InstagramIcon'
 import { useLanguage } from '../../i18n/useLanguage'
-import { RETROAVIA_INSTAGRAM_HANDLE, RETROAVIA_INSTAGRAM_PROFILE } from '../../config/site'
+import {
+  RETROAVIA_EBAY_URL,
+  RETROAVIA_GALLERY_URL,
+  RETROAVIA_GAME_URL,
+  RETROAVIA_HOME_URL,
+  RETROAVIA_INSTAGRAM_HANDLE,
+  RETROAVIA_INSTAGRAM_PROFILE,
+  RETROAVIA_WALLAPOP_URL,
+} from '../../config/site'
 import { playClick } from '../../utils/sound'
 
 export default function Footer() {
@@ -46,7 +54,32 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-8 text-center text-sm text-ink-muted">
+        <nav
+          aria-label="RetroAvia Ecosystem"
+          className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-ink-muted"
+        >
+          <a href={RETROAVIA_HOME_URL} target="_blank" rel="noreferrer" className="transition-colors hover:text-accent">
+            {t('footer.ecosystemHome')}
+          </a>
+          <span aria-hidden="true" className="text-border">•</span>
+          <a href={RETROAVIA_GALLERY_URL} target="_blank" rel="noreferrer" className="transition-colors hover:text-accent">
+            {t('footer.ecosystemGallery')}
+          </a>
+          <span aria-hidden="true" className="text-border">•</span>
+          <a href={RETROAVIA_GAME_URL} target="_blank" rel="noreferrer" className="transition-colors hover:text-accent">
+            {t('footer.ecosystemGame')}
+          </a>
+          <span aria-hidden="true" className="text-border">•</span>
+          <a href={RETROAVIA_EBAY_URL} target="_blank" rel="noreferrer" className="transition-colors hover:text-accent">
+            eBay
+          </a>
+          <span aria-hidden="true" className="text-border">•</span>
+          <a href={RETROAVIA_WALLAPOP_URL} target="_blank" rel="noreferrer" className="transition-colors hover:text-accent">
+            Wallapop
+          </a>
+        </nav>
+
+        <div className="mt-5 text-center text-sm text-ink-muted">
           <p>{t('footer.privacyNote')}</p>
           <p className="mt-1">{t('footer.copyright', { year: new Date().getFullYear() })}</p>
         </div>

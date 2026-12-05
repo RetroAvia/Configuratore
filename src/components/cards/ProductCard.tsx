@@ -15,7 +15,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   return (
     <Link
       to={`/${product.categorySlug}/${product.slug}`}
-      className="group flex flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-xl transition-all duration-500 ease-fluid hover:-translate-y-1.5 hover:border-primary/60 hover:shadow-2xl hover:shadow-primary/10"
+      className="group flex flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_36px_-18px_rgba(0,0,0,0.75)] transition-all duration-500 ease-fluid hover:-translate-y-1.5 hover:border-primary/60 hover:shadow-[inset_0_1px_0_rgba(232,176,75,0.2),0_25px_50px_-12px_rgba(193,39,45,0.18)]"
     >
       <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-surface-2 p-6">
         {/* `width`/`height` non impostano la dimensione (ci pensano le classi):

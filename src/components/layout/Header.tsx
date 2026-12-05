@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Volume2, VolumeX } from 'lucide-react'
+import { Volume2, VolumeX, ExternalLink } from 'lucide-react'
 import InstagramIcon from '../icons/InstagramIcon'
 import LanguageSwitcher from './LanguageSwitcher'
 import { useLanguage } from '../../i18n/useLanguage'
-import { RETROAVIA_INSTAGRAM_PROFILE } from '../../config/site'
+import { RETROAVIA_GALLERY_URL, RETROAVIA_HOME_URL, RETROAVIA_INSTAGRAM_PROFILE } from '../../config/site'
 import { isSoundMuted, onSoundMutedChange, playClick, toggleSoundMuted } from '../../utils/sound'
 
 export default function Header() {
@@ -39,6 +39,24 @@ export default function Header() {
         </Link>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <a
+            href={RETROAVIA_HOME_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="hidden items-center gap-1.5 rounded-full border border-border/80 bg-surface-2/60 px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-accent/50 hover:text-ink md:inline-flex"
+          >
+            {t('header.homeSite')}
+            <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+          </a>
+          <a
+            href={RETROAVIA_GALLERY_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="hidden items-center gap-1.5 rounded-full border border-border/80 bg-surface-2/60 px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-accent/50 hover:text-ink sm:inline-flex"
+          >
+            {t('header.gallery')}
+            <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+          </a>
           <a
             href={RETROAVIA_INSTAGRAM_PROFILE}
             target="_blank"
