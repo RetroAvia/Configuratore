@@ -39,7 +39,7 @@ export default function CategoryCard({ category }: CategoryCardProps) {
       to={`/${category.slug}`}
       onPointerMove={handleTiltMove}
       onPointerLeave={handleTiltLeave}
-      className="tilt-glare group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-surface p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_36px_-18px_rgba(0,0,0,0.75)] transition-[border-color,box-shadow] duration-300 ease-fluid hover:border-primary/60 hover:shadow-[inset_0_1px_0_rgba(232,176,75,0.22),0_25px_50px_-12px_rgba(193,39,45,0.18)] sm:p-8"
+      className="card-3d tilt-glare group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-surface p-7 transition-[border-color,box-shadow] duration-300 ease-fluid hover:border-accent/65 hover:shadow-[inset_0_1px_0_rgba(255,236,204,0.26),0_28px_56px_-14px_rgba(0,0,0,0.95),0_0_28px_-6px_rgba(242,188,82,0.24)] sm:p-8"
       style={{ transition: 'transform 160ms ease-out, border-color 300ms ease, box-shadow 300ms ease' } as CSSProperties}
     >
       {/* Alone di colore sempre leggermente visibile (non solo in hover): dà profondità al riquadro anche a riposo, invece di un unico piano di colore piatto. */}

@@ -10,16 +10,16 @@
  * marchio (casco e giacca da aviatore rossi, sfondo crema, dettagli neri).
  */
 @theme {
-  --color-page: #120e0c;
-  --color-surface: #1c1613;
-  --color-surface-2: #271e19;
-  --color-border: #3a2c22;
-  --color-ink: #f6efe4;
-  --color-ink-muted: #b9a996;
-  --color-primary: #c1272d;
-  --color-primary-hover: #a41f24;
+  --color-page: #080606;
+  --color-surface: #181311;
+  --color-surface-2: #241d18;
+  --color-border: #4a392c;
+  --color-ink: #fcf7f0;
+  --color-ink-muted: #d2c4b4;
+  --color-primary: #d92d34;
+  --color-primary-hover: #b82329;
   --color-primary-ink: #ffffff;
-  --color-accent: #e8b04b;
+  --color-accent: #f2bc52;
   --color-accent-ink: #2a1d04;
   --color-warning: #f59e0b;
   --color-danger: #f87171;
@@ -54,8 +54,9 @@ body {
   margin: 0;
   background-color: var(--color-page);
   background-image:
-    radial-gradient(60rem 30rem at 15% -10%, color-mix(in srgb, var(--color-primary) 16%, transparent), transparent),
-    radial-gradient(50rem 26rem at 110% 10%, color-mix(in srgb, var(--color-accent) 12%, transparent), transparent);
+    radial-gradient(56rem 28rem at 50% -6%, rgba(255, 224, 175, 0.08), transparent),
+    radial-gradient(64rem 34rem at 14% -8%, color-mix(in srgb, var(--color-primary) 24%, transparent), transparent),
+    radial-gradient(54rem 30rem at 104% 12%, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent);
   background-repeat: no-repeat;
   color: var(--color-ink);
   font-family: var(--font-sans);
@@ -316,6 +317,31 @@ h2 {
   to {
     background-position: 220% center;
   }
+}
+
+/* Animazione ingresso passo nel wizard componenti */
+@keyframes wizard-step-in {
+  from {
+    opacity: 0;
+    transform: perspective(800px) translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(800px) translateY(0) scale(1);
+  }
+}
+.animate-wizard-step {
+  animation: wizard-step-in 320ms var(--ease-fluid);
+}
+
+/* Riquadro 3D ad alto contrasto con bisello luminoso superiore */
+.card-3d {
+  background-image: linear-gradient(180deg, rgba(255, 232, 198, 0.048) 0%, rgba(255, 232, 198, 0) 44%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 204, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.52),
+    0 22px 48px -14px rgba(0, 0, 0, 0.92),
+    0 0 0 1px rgba(242, 188, 82, 0.08);
 }
 
 /* Riquadro con riflesso speculare interattivo 3D per le card */

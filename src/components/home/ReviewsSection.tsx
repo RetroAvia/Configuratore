@@ -19,7 +19,6 @@ export default function ReviewsSection() {
 
   const highlights = [
     { title: t('reviews.card1Title'), body: t('reviews.card1Body') },
-    { title: t('reviews.card2Title'), body: t('reviews.card2Body') },
     { title: t('reviews.card3Title'), body: t('reviews.card3Body') },
   ]
 
@@ -34,7 +33,7 @@ export default function ReviewsSection() {
         {stats.map(({ value, label, icon: Icon }) => (
           <div
             key={label}
-            className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 shadow-lg"
+            className="card-3d flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-accent/50"
           >
             <Icon className="h-5 w-5 text-accent" strokeWidth={1.75} aria-hidden="true" />
             <div className="mt-4">
@@ -45,10 +44,10 @@ export default function ReviewsSection() {
         ))}
       </Reveal>
 
-      <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
         {highlights.map((item, idx) => (
           <Reveal key={item.title} delayMs={idx * 80}>
-            <div className="flex h-full flex-col rounded-2xl border border-border bg-surface-2/70 p-5">
+            <div className="card-3d flex h-full flex-col rounded-2xl border border-border bg-surface-2/85 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-accent/50">
               <div className="flex items-center gap-2 text-sm font-bold text-ink">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-success" strokeWidth={2} aria-hidden="true" />
                 <span>{item.title}</span>

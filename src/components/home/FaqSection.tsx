@@ -8,7 +8,7 @@ export default function FaqSection() {
   const { t } = useLanguage()
   const [openIndex, setOpenIndex] = useState<number | null>(0)
 
-  const items = [1, 2, 3, 4, 5].map((n) => ({
+  const items = [2, 3, 4, 5].map((n) => ({
     q: t(`faq.q${n}` as Parameters<typeof t>[0]),
     a: t(`faq.a${n}` as Parameters<typeof t>[0]),
   }))
@@ -26,7 +26,7 @@ export default function FaqSection() {
           return (
             <div
               key={item.q}
-              className="overflow-hidden rounded-2xl border border-border bg-surface transition-colors hover:border-primary/40"
+              className="card-3d overflow-hidden rounded-2xl border border-border bg-surface transition-all duration-300 hover:border-accent/55"
             >
               <button
                 type="button"

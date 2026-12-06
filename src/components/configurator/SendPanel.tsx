@@ -3,10 +3,10 @@ import type { CSSProperties, ReactNode } from 'react'
 import {
   AlertTriangle,
   Check,
+  ChevronDown,
   Copy,
   Download,
   Image as ImageIcon,
-  Info,
   Link2,
   Mail,
   MessageCircle,
@@ -34,7 +34,6 @@ import { useLanguage } from '../../i18n/useLanguage'
 import { trackEvent } from '../../utils/analytics'
 import { copyToClipboard } from '../../utils/share'
 import type { ContactInfo } from '../../types/order'
-import { getBusinessInfoEntries } from '../../config/site'
 
 /** Canale con cui il cliente invia la richiesta. */
 export type SendChannel = 'email' | 'instagram' | 'whatsapp'
@@ -168,8 +167,12 @@ function SendPanel({
   isSharing,
   onBeforeSend,
 }: SendPanelProps) {
-  const { t, tr, locale } = useLanguage()
+  const { t, locale } = useLanguage()
   const [copied, setCopied] = useState<'summary' | 'link' | 'email' | null>(null)
+  const [summaryOpen, setSummaryOpen] = useState(false)
+  const [contactsOpen, setContactsOpen] = useState(() =>
+    Boolean(contact.name || contact.email || contact.instagram),
+  )
 
   const mailtoHref = buildMailtoHref(productName, orderSummaryText ?? undefined, hasImage)
   const instagramHref = buildInstagramDmHref()
@@ -177,7 +180,6 @@ function SendPanel({
   const animatedTotal = useAnimatedNumber(total ?? 0)
   const mailtoRisky = isMailtoRisky(mailtoHref)
   const visibleLines = orderSummaryLines ? visibleSummaryLines(orderSummaryLines) : null
-  const businessInfo = getBusinessInfoEntries()
 
   /** Senza immagine non c'è nessun diritto d'autore da dichiarare. */
   const sendBlocked = hasImage && !rightsAccepted
@@ -205,56 +207,85 @@ function SendPanel({
     'inline-flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 py-2.5 text-xs font-semibold text-ink-muted transition-colors hover:border-primary/60 hover:text-ink'
 
   return (
-    <div className="flex flex-col gap-5 rounded-3xl border border-border bg-surface p-5 shadow-xl sm:p-6">
+    <div className="card-3d flex flex-col gap-4 rounded-3xl border border-border bg-surface p-5 sm:p-6">
       <div>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">{t('sendPanel.heading')}</h2>
-        <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
           {hasImage ? t('sendPanel.description') : t('sendPanel.noImageHint')}
         </p>
       </div>
 
       {visibleLines && visibleLines.length > 0 && (
-        <div className="rounded-2xl border border-border bg-surface-2 p-4">
+        <div className="rounded-2xl border border-border bg-surface-2 p-4 shadow-[inset_0_1px_0_rgba(255,236,204,0.08)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-sm font-medium text-ink">
-              <ReceiptText className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
-              {t('sendPanel.orderSummaryHeading')}
-            </p>
-            {orderCode && (
-              <span className="rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 font-mono text-[11px] font-bold tracking-wide text-accent">
-                {orderCode}
-              </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <ReceiptText className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
+                {t('sendPanel.orderSummaryHeading')}
+              </p>
+              {orderCode && (
+                <span className="rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wide text-accent">
+                  {orderCode}
+                </span>
+              )}
+            </div>
+            {total !== null && (
+              <span className="font-mono text-lg font-extrabold text-accent">{formatTotal(animatedTotal, locale)}</span>
             )}
           </div>
-          <ul className="mt-3 flex flex-col gap-1.5">
-            {baseLine && (
-              <li className="flex items-start justify-between gap-3 text-xs">
-                <span className="min-w-0 text-ink-muted">{baseLine.label}</span>
-                <span className="shrink-0 font-mono font-medium text-ink">{formatTotal(baseLine.price, locale)}</span>
-              </li>
-            )}
-            {visibleLines.map((line) => (
-              <li key={line.groupId} className="flex items-start justify-between gap-3 text-xs">
-                <span className="min-w-0 text-ink-muted">{line.groupTitle}</span>
-                <span className="text-right font-medium text-ink">
-                  {line.optionLabel}
-                  <span className="ml-1.5 whitespace-nowrap font-mono text-ink-muted">
-                    {formatPriceDelta(line.priceDelta, locale)}
+
+          <button
+            type="button"
+            onClick={() => {
+              playClick()
+              setSummaryOpen((cur) => !cur)
+            }}
+            aria-expanded={summaryOpen}
+            className="mt-2.5 flex w-full items-center justify-between rounded-xl border border-border/80 bg-surface px-3 py-2 text-xs font-semibold text-ink-muted transition-colors hover:border-accent/50 hover:text-ink"
+          >
+            <span>{t('sendPanel.toggleDetails', { count: visibleLines.length + (baseLine ? 1 : 0) })}</span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 text-accent transition-transform duration-200 ${summaryOpen ? 'rotate-180' : ''}`}
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+          </button>
+
+          {summaryOpen && (
+            <div className="mt-3 border-t border-border/80 pt-3">
+              <ul className="flex flex-col gap-1.5">
+                {baseLine && (
+                  <li className="flex items-start justify-between gap-3 text-xs">
+                    <span className="min-w-0 text-ink-muted">{baseLine.label}</span>
+                    <span className="shrink-0 font-mono font-medium text-ink">{formatTotal(baseLine.price, locale)}</span>
+                  </li>
+                )}
+                {visibleLines.map((line) => (
+                  <li key={line.groupId} className="flex items-start justify-between gap-3 text-xs">
+                    <span className="min-w-0 text-ink-muted">{line.groupTitle}</span>
+                    <span className="text-right font-medium text-ink">
+                      {line.optionLabel}
+                      <span className="ml-1.5 whitespace-nowrap font-mono text-ink-muted">
+                        {formatPriceDelta(line.priceDelta, locale)}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {notes.trim() && (
+                <p className="mt-3 whitespace-pre-wrap border-t border-border pt-3 text-xs leading-relaxed text-ink-muted">
+                  <span className="font-medium text-ink">{t('sendPanel.notesPrefix')}</span>
+                  {notes.trim()}
+                </p>
+              )}
+              {total !== null && (
+                <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
+                  <span className="text-sm font-bold text-ink">{t('sendPanel.totalLabel')}</span>
+                  <span className="font-mono text-base font-extrabold text-accent">
+                    {formatTotal(animatedTotal, locale)}
                   </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          {notes.trim() && (
-            <p className="mt-3 whitespace-pre-wrap border-t border-border pt-3 text-xs leading-relaxed text-ink-muted">
-              <span className="font-medium text-ink">{t('sendPanel.notesPrefix')}</span>
-              {notes.trim()}
-            </p>
-          )}
-          {total !== null && (
-            <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
-              <span className="text-sm font-bold text-ink">{t('sendPanel.totalLabel')}</span>
-              <span className="font-mono text-lg font-extrabold text-accent">{formatTotal(animatedTotal, locale)}</span>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -322,58 +353,77 @@ function SendPanel({
           </>
         )}
 
-        {/* Contatti facoltativi: senza, una richiesta arrivata a metà è irrecuperabile. */}
+        {/* Contatti facoltativi: compattati dietro un toggle per alleggerire la vista */}
         <div className={`${hasImage ? 'mt-3 ' : ''}rounded-xl border border-border bg-surface p-3`}>
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-            <User className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} aria-hidden="true" />
-            {t('sendPanel.contactHeading')}
-          </p>
-          <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">{t('sendPanel.contactHint')}</p>
-          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <div>
-              <label htmlFor="contact-name" className="text-[11px] font-medium text-ink-muted">
-                {t('sendPanel.contactName')}
-              </label>
-              <input
-                id="contact-name"
-                type="text"
-                autoComplete="name"
-                maxLength={60}
-                value={contact.name}
-                onChange={(e) => updateContact({ name: e.target.value })}
-                className={inputClass}
-              />
+          <button
+            type="button"
+            onClick={() => {
+              playClick()
+              setContactsOpen((cur) => !cur)
+            }}
+            aria-expanded={contactsOpen}
+            className="flex w-full items-center justify-between gap-2 text-left text-xs font-semibold text-ink transition-colors hover:text-accent"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <User className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} aria-hidden="true" />
+              {contactsOpen ? t('sendPanel.contactHeading') : t('sendPanel.toggleContacts')}
+            </span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 shrink-0 text-accent transition-transform duration-200 ${contactsOpen ? 'rotate-180' : ''}`}
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+          </button>
+          {contactsOpen && (
+            <div className="mt-2.5 border-t border-border/70 pt-2.5">
+              <p className="text-[11px] leading-relaxed text-ink-muted">{t('sendPanel.contactHint')}</p>
+              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div>
+                  <label htmlFor="contact-name" className="text-[11px] font-medium text-ink-muted">
+                    {t('sendPanel.contactName')}
+                  </label>
+                  <input
+                    id="contact-name"
+                    type="text"
+                    autoComplete="name"
+                    maxLength={60}
+                    value={contact.name}
+                    onChange={(e) => updateContact({ name: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="contact-email" className="text-[11px] font-medium text-ink-muted">
+                    {t('sendPanel.contactEmail')}
+                  </label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    maxLength={120}
+                    value={contact.email}
+                    onChange={(e) => updateContact({ email: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="contact-instagram" className="text-[11px] font-medium text-ink-muted">
+                    {t('sendPanel.contactInstagram')}
+                  </label>
+                  <input
+                    id="contact-instagram"
+                    type="text"
+                    maxLength={40}
+                    placeholder="@nome"
+                    value={contact.instagram}
+                    onChange={(e) => updateContact({ instagram: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
             </div>
-            <div>
-              <label htmlFor="contact-email" className="text-[11px] font-medium text-ink-muted">
-                {t('sendPanel.contactEmail')}
-              </label>
-              <input
-                id="contact-email"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                maxLength={120}
-                value={contact.email}
-                onChange={(e) => updateContact({ email: e.target.value })}
-                className={inputClass}
-              />
-            </div>
-            <div>
-              <label htmlFor="contact-instagram" className="text-[11px] font-medium text-ink-muted">
-                {t('sendPanel.contactInstagram')}
-              </label>
-              <input
-                id="contact-instagram"
-                type="text"
-                maxLength={40}
-                placeholder="@nome"
-                value={contact.instagram}
-                onChange={(e) => updateContact({ instagram: e.target.value })}
-                className={inputClass}
-              />
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Dichiarazione sui diritti dell'immagine: chi realizza il pezzo è RetroAvia. */}
@@ -545,23 +595,6 @@ function SendPanel({
           </button>
         </p>
       </div>
-
-      {businessInfo.length > 0 && (
-        <div className="rounded-2xl border border-border bg-surface-2 p-4">
-          <p className="flex items-center gap-2 text-sm font-medium text-ink">
-            <Info className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
-            {t('businessInfo.heading')}
-          </p>
-          <dl className="mt-2 flex flex-col gap-2 text-xs leading-relaxed">
-            {businessInfo.map(({ key, entry }) => (
-              <div key={key}>
-                <dt className="font-semibold text-ink">{t(`businessInfo.${key}`)}</dt>
-                <dd className="text-ink-muted">{tr(entry.text, entry.i18n)}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      )}
     </div>
   )
 }

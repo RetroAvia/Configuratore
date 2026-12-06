@@ -131,16 +131,29 @@ function PricingPanel({
 
   const renderGroupCard = (group: OptionGroup, stepIndex?: number) => {
     const selectedId = resolved[group.id] ?? group.options[0]?.id
+    const selectedOption = group.options.find((o) => o.id === selectedId)
     const groupAvailable = isGroupAvailable(group, resolved)
     const groupReason = groupAvailable ? null : explainRequirements(getUnmetRequirements(group, resolved))
     const groupHintId = `${group.id}-requires`
     const isColorGroup = group.options.every((option) => option.color !== undefined)
+    const activeGlowColor = isColorGroup && selectedOption?.color ? selectedOption.color : null
+
+    const cardStyle: CSSProperties | undefined = activeGlowColor
+      ? {
+          backgroundImage: `radial-gradient(420px circle at 50% -18%, ${activeGlowColor}2e, transparent 66%), linear-gradient(180deg, rgba(255, 232, 198, 0.05) 0%, rgba(255, 232, 198, 0) 45%)`,
+          borderColor: `${activeGlowColor}7a`,
+          boxShadow: `inset 0 1px 0 rgba(255, 236, 204, 0.2), 0 22px 48px -14px rgba(0, 0, 0, 0.92), 0 0 28px -8px ${activeGlowColor}55`,
+        }
+      : undefined
 
     return (
       <div
         key={group.id}
-        className={`rounded-2xl border p-4 transition-all sm:p-5 ${
-          group.highlighted ? 'border-success/50 bg-success/5' : 'border-border bg-surface-2'
+        style={cardStyle}
+        className={`card-3d rounded-2xl border p-4 transition-all duration-300 sm:p-5 ${
+          typeof stepIndex === 'number' ? 'animate-wizard-step' : ''
+        } ${
+          group.highlighted ? 'border-success/55 bg-success/10' : 'border-border bg-surface-2'
         } ${groupAvailable ? '' : 'opacity-65'}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -185,13 +198,13 @@ function PricingPanel({
                 <label
                   key={option.id}
                   title={optionReason ?? undefined}
-                  className={`relative flex items-center justify-between overflow-hidden rounded-xl border transition-all ${
+                  className={`relative flex items-center justify-between overflow-hidden rounded-xl border transition-all duration-200 ease-fluid ${
                     isColorGroup ? 'gap-2 px-3 py-2.5 text-xs' : 'gap-3 px-3.5 py-2.5 text-sm'
-                  } ${available ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'} ${
+                  } ${available ? 'cursor-pointer active:scale-[0.985]' : 'cursor-not-allowed opacity-50'} ${
                     isSelected
-                      ? 'border-accent/80 bg-accent/10 text-ink shadow-sm'
+                      ? '-translate-y-0.5 border-accent bg-accent/15 text-ink shadow-[0_12px_28px_-12px_rgba(242,188,82,0.45),inset_0_1px_0_rgba(255,235,200,0.24)]'
                       : available
-                        ? 'border-border bg-surface text-ink-muted hover:border-primary/50 hover:text-ink'
+                        ? 'border-border/90 bg-surface text-ink-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_6px_16px_-10px_rgba(0,0,0,0.85)] hover:-translate-y-0.5 hover:border-accent/60 hover:bg-surface-2 hover:text-ink hover:shadow-[0_14px_26px_-12px_rgba(0,0,0,0.9),0_0_18px_-6px_rgba(242,188,82,0.26)]'
                         : 'border-border bg-surface text-ink-muted'
                   }`}
                 >
@@ -265,7 +278,7 @@ function PricingPanel({
   return (
     <div
       id="opzioni-e-prezzo"
-      className="scroll-mt-24 flex flex-col gap-5 rounded-3xl border border-border bg-surface p-5 shadow-xl sm:p-6"
+      className="card-3d scroll-mt-24 flex flex-col gap-5 rounded-3xl border border-border bg-surface p-5 sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -348,6 +361,20 @@ function PricingPanel({
                 </button>
               )
             })}
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="h-1.5 w-full overflow-hidden rounded-full bg-page/85 ring-1 ring-border/75"
+          >
+            <div
+              className="h-full rounded-full transition-all duration-500 ease-fluid"
+              style={{
+                width: `${((safeStep + 1) / groups.length) * 100}%`,
+                backgroundImage: 'linear-gradient(90deg, #d92d34, #f2bc52)',
+                boxShadow: '0 0 14px rgba(242, 188, 82, 0.55)',
+              }}
+            />
           </div>
 
           {renderGroupCard(groups[safeStep], safeStep)}

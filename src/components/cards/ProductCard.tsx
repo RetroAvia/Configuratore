@@ -35,7 +35,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       to={`/${product.categorySlug}/${product.slug}`}
       onPointerMove={handleTiltMove}
       onPointerLeave={handleTiltLeave}
-      className="tilt-glare group flex flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_36px_-18px_rgba(0,0,0,0.75)] hover:border-primary/60 hover:shadow-[inset_0_1px_0_rgba(232,176,75,0.2),0_25px_50px_-12px_rgba(193,39,45,0.18)]"
+      className="card-3d tilt-glare group flex flex-col overflow-hidden rounded-3xl border border-border bg-surface hover:border-accent/65 hover:shadow-[inset_0_1px_0_rgba(255,236,204,0.26),0_28px_56px_-14px_rgba(0,0,0,0.95),0_0_28px_-6px_rgba(242,188,82,0.24)]"
       style={{ transition: 'transform 160ms ease-out, border-color 300ms ease, box-shadow 300ms ease' } as CSSProperties}
     >
       <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-surface-2 p-6">

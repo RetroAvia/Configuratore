@@ -166,7 +166,7 @@ function Toolbar({
   }
 
   return (
-    <div className="flex flex-col gap-5 rounded-3xl border border-border bg-surface p-5 shadow-xl sm:p-6">
+    <div className="card-3d flex flex-col gap-5 rounded-3xl border border-border bg-surface p-5 sm:p-6">
       <div>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">{t('toolbar.imageHeading')}</h2>

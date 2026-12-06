@@ -114,6 +114,7 @@ const it = {
   'sendPanel.description':
     'Genera il render ad alta risoluzione con tutto il collage composto insieme: puoi scaricarlo oppure condividerlo su Instagram o email tra appassionati.',
   'sendPanel.orderSummaryHeading': 'Riepilogo configurazione',
+  'sendPanel.toggleDetails': ((vars: Vars) => `Dettaglio scelte (${vars.count})`) as Value,
   'sendPanel.notesPrefix': 'Note: ',
   'sendPanel.totalLabel': 'Stima indicativa',
   'sendPanel.step1Heading': '1. Genera il render finale',
@@ -180,6 +181,7 @@ const it = {
   'pricingPanel.notesCounter': ((vars: Vars) => `${vars.used}/${vars.max} caratteri`) as Value,
 
   'sendPanel.contactHeading': 'Come ti ricontattiamo (facoltativo)',
+  'sendPanel.toggleContacts': 'Aggiungi i tuoi contatti (facoltativo)',
   'sendPanel.contactHint': 'Se lasci un riferimento possiamo risponderti anche se il messaggio si perde per strada.',
   'sendPanel.contactName': 'Nome',
   'sendPanel.contactEmail': 'Email',
@@ -411,6 +413,7 @@ const en: Record<TranslationKey, Value> = {
   'sendPanel.description':
     'Rather than just downloading it, RetroAvia needs to see your customization: generate the render — it already contains every image in the collage, composed together — then send it via email or Instagram.',
   'sendPanel.orderSummaryHeading': 'Order summary',
+  'sendPanel.toggleDetails': (vars) => `Selection breakdown (${vars.count})`,
   'sendPanel.notesPrefix': 'Notes: ',
   'sendPanel.totalLabel': 'Estimated total',
   'sendPanel.step1Heading': '1. Generate the final render',
@@ -474,6 +477,7 @@ const en: Record<TranslationKey, Value> = {
   'pricingPanel.notesCounter': (vars) => `${vars.used}/${vars.max} characters`,
 
   'sendPanel.contactHeading': 'How we can reach you (optional)',
+  'sendPanel.toggleContacts': 'Add your contact details (optional)',
   'sendPanel.contactHint': 'Leave a contact and we can reply even if the message gets lost along the way.',
   'sendPanel.contactName': 'Name',
   'sendPanel.contactEmail': 'Email',
@@ -703,6 +707,7 @@ const es: Record<TranslationKey, Value> = {
   'sendPanel.description':
     'Más que descargarla, RetroAvia tiene que ver tu personalización: genera el render — ya contiene todas las imágenes del collage, compuestas juntas — y luego envíalo por email o Instagram.',
   'sendPanel.orderSummaryHeading': 'Resumen del pedido',
+  'sendPanel.toggleDetails': (vars) => `Detalle de opciones (${vars.count})`,
   'sendPanel.notesPrefix': 'Notas: ',
   'sendPanel.totalLabel': 'Total estimado',
   'sendPanel.step1Heading': '1. Genera el render final',
@@ -766,6 +771,7 @@ const es: Record<TranslationKey, Value> = {
   'pricingPanel.notesCounter': (vars) => `${vars.used}/${vars.max} caracteres`,
 
   'sendPanel.contactHeading': 'Cómo contactarte (opcional)',
+  'sendPanel.toggleContacts': 'Añade tus datos de contacto (opcional)',
   'sendPanel.contactHint': 'Si dejas un contacto podemos responderte aunque el mensaje se pierda por el camino.',
   'sendPanel.contactName': 'Nombre',
   'sendPanel.contactEmail': 'Email',
@@ -995,6 +1001,7 @@ const fr: Record<TranslationKey, Value> = {
   'sendPanel.description':
     'Plutôt que de la télécharger, votre personnalisation doit être vue par RetroAvia : générez le rendu — il contient déjà toutes les images du collage, assemblées ensemble — puis envoyez-le par e-mail ou Instagram.',
   'sendPanel.orderSummaryHeading': 'Récapitulatif de la commande',
+  'sendPanel.toggleDetails': (vars) => `Détail des choix (${vars.count})`,
   'sendPanel.notesPrefix': 'Notes : ',
   'sendPanel.totalLabel': 'Total estimé',
   'sendPanel.step1Heading': '1. Générer le rendu final',
@@ -1058,6 +1065,7 @@ const fr: Record<TranslationKey, Value> = {
   'pricingPanel.notesCounter': (vars) => `${vars.used}/${vars.max} caractères`,
 
   'sendPanel.contactHeading': 'Comment vous recontacter (facultatif)',
+  'sendPanel.toggleContacts': 'Ajouter vos coordonnées (facultatif)',
   'sendPanel.contactHint': 'Laissez un contact et nous pourrons vous répondre même si le message se perd en route.',
   'sendPanel.contactName': 'Nom',
   'sendPanel.contactEmail': 'E-mail',

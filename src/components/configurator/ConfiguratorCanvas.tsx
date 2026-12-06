@@ -252,8 +252,8 @@ function ConfiguratorCanvas({
   // identico — cambia solo quale porzione è visibile — quindi coordinate,
   // gesti ed export non cambiano.
   const editorView = product.editorView
-  const [zoomed, setZoomed] = useState(Boolean(editorView))
-  useEffect(() => setZoomed(Boolean(editorView)), [editorView])
+  const [zoomed, setZoomed] = useState(false)
+  useEffect(() => setZoomed(false), [editorView])
   const view = zoomed && editorView ? editorView : { x: 0, y: 0, width: nativeW, height: nativeH }
   const isEditing = selectedLayerId !== null && !previewOriginal
   const stageStyle: CSSProperties = {
@@ -609,7 +609,7 @@ function ConfiguratorCanvas({
     <div className="w-full">
       {/* Finestra visibile: mostra l'intera foto o, per gli orologi, solo la cassa. */}
       <div
-        className="stage-fit relative w-full select-none overflow-hidden rounded-[2rem] border border-border bg-surface shadow-2xl transition-shadow duration-500"
+        className="card-3d stage-fit relative w-full select-none overflow-hidden rounded-[2rem] border border-border bg-surface transition-shadow duration-500"
         style={
           {
             aspectRatio: `${view.width} / ${view.height}`,
