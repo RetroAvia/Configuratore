@@ -21,7 +21,7 @@ import {
 import UploadPrompt from './UploadPrompt'
 import { playSnap } from '../../utils/sound'
 import { useLanguage } from '../../i18n/useLanguage'
-import { Check, Eye, Maximize2, ZoomIn } from 'lucide-react'
+import { Box, Check, Eye, Maximize2, ZoomIn } from 'lucide-react'
 
 interface ConfiguratorCanvasProps {
   product: ProductConfig
@@ -220,6 +220,8 @@ function ConfiguratorCanvas({
   const clipId = useId()
   /** Lo "stage": un riquadro con le proporzioni della foto, dove tutto è posizionato in percentuale. */
   const stageRef = useRef<HTMLDivElement>(null)
+  const [inspect3D, setInspect3D] = useState(false)
+  const [tilt3D, setTilt3D] = useState({ rx: 0, ry: 0 })
   const [isDraggingFile, setIsDraggingFile] = useState(false)
   const [isInteracting, setIsInteracting] = useState(false)
   const [snap, setSnap] = useState({ x: false, y: false })
@@ -550,6 +552,15 @@ function ConfiguratorCanvas({
 
   const handleStagePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (debugCoordinates) setDebugPos(toNative(e.clientX, e.clientY))
+    if (inspect3D && e.pointerType === 'mouse') {
+      const rect = e.currentTarget.getBoundingClientRect()
+      const px = (e.clientX - rect.left) / rect.width
+      const py = (e.clientY - rect.top) / rect.height
+      setTilt3D({
+        rx: (0.5 - py) * 18,
+        ry: (px - 0.5) * 20,
+      })
+    }
   }
 
   const handleEmptyAreaClick = () => {
@@ -593,11 +604,16 @@ function ConfiguratorCanvas({
           {
             aspectRatio: `${view.width} / ${view.height}`,
             ['--stage-ratio' as string]: view.width / view.height,
+            transform: inspect3D
+              ? `perspective(1100px) rotateX(${tilt3D.rx.toFixed(2)}deg) rotateY(${tilt3D.ry.toFixed(2)}deg) scale(0.97)`
+              : undefined,
+            transition: 'transform 180ms ease-out, box-shadow 500ms ease',
             ...(shellFinish
               ? { boxShadow: `0 25px 50px -12px rgba(0, 0, 0, 0.75), 0 0 0 1px ${shellFinish.color}55, 0 0 36px -10px ${shellFinish.color}38` }
               : {}),
           } as CSSProperties
         }
+        onPointerLeave={() => inspect3D && setTilt3D({ rx: 4, ry: -6 })}
         onDragEnter={handleDragEnter}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -857,6 +873,25 @@ function ConfiguratorCanvas({
                 {zoomed ? t('configuratorCanvas.showWhole') : t('configuratorCanvas.zoomIn')}
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => {
+                setInspect3D((cur) => {
+                  const next = !cur
+                  if (next) setTilt3D({ rx: 5, ry: -8 })
+                  return next
+                })
+              }}
+              aria-pressed={inspect3D}
+              className={
+                inspect3D
+                  ? 'pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent/20 px-3 py-2 text-xs font-semibold text-accent shadow-lg backdrop-blur-md transition-colors'
+                  : buttonClass
+              }
+            >
+              <Box className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} aria-hidden="true" />
+              {t('configuratorCanvas.inspect3d')}
+            </button>
             {shellFinish && !previewOriginal && (
               <span className="glass-surface inline-flex items-center gap-1.5 rounded-full border border-border/70 px-3 py-1.5 text-[11px] font-semibold text-ink shadow-lg">
                 <span

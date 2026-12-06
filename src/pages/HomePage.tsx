@@ -51,8 +51,8 @@ export default function HomePage() {
           <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
             {t('home.heroTitlePrefix')}{' '}
             <span
-              className="bg-clip-text text-transparent"
-              style={{ backgroundImage: 'linear-gradient(90deg, #c1272d, #e8b04b)' }}
+              className="animate-text-shimmer bg-clip-text text-transparent"
+              style={{ backgroundImage: 'linear-gradient(90deg, #c1272d, #e8b04b, #f6efe4, #e8b04b, #c1272d)' }}
             >
               {t('home.heroTitleHighlight')}
             </span>

@@ -1,3 +1,4 @@
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import type { ProductConfig } from '../../types/product'
@@ -8,6 +9,23 @@ interface ProductCardProps {
   product: ProductConfig
 }
 
+function handleTiltMove(e: ReactPointerEvent<HTMLAnchorElement>) {
+  if (e.pointerType !== 'mouse') return
+  const el = e.currentTarget
+  const r = el.getBoundingClientRect()
+  const px = (e.clientX - r.left) / r.width
+  const py = (e.clientY - r.top) / r.height
+  const rx = (0.5 - py) * 7
+  const ry = (px - 0.5) * 7
+  el.style.setProperty('--glare-x', `${(px * 100).toFixed(1)}%`)
+  el.style.setProperty('--glare-y', `${(py * 100).toFixed(1)}%`)
+  el.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-5px)`
+}
+
+function handleTiltLeave(e: ReactPointerEvent<HTMLAnchorElement>) {
+  e.currentTarget.style.transform = ''
+}
+
 export default function ProductCard({ product }: ProductCardProps) {
   const { t, tr, locale } = useLanguage()
   const startingPrice = product.pricing ? getStartingPrice(product.pricing) : null
@@ -15,7 +33,10 @@ export default function ProductCard({ product }: ProductCardProps) {
   return (
     <Link
       to={`/${product.categorySlug}/${product.slug}`}
-      className="group flex flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_36px_-18px_rgba(0,0,0,0.75)] transition-all duration-500 ease-fluid hover:-translate-y-1.5 hover:border-primary/60 hover:shadow-[inset_0_1px_0_rgba(232,176,75,0.2),0_25px_50px_-12px_rgba(193,39,45,0.18)]"
+      onPointerMove={handleTiltMove}
+      onPointerLeave={handleTiltLeave}
+      className="tilt-glare group flex flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_36px_-18px_rgba(0,0,0,0.75)] hover:border-primary/60 hover:shadow-[inset_0_1px_0_rgba(232,176,75,0.2),0_25px_50px_-12px_rgba(193,39,45,0.18)]"
+      style={{ transition: 'transform 160ms ease-out, border-color 300ms ease, box-shadow 300ms ease' } as CSSProperties}
     >
       <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-surface-2 p-6">
         {/* `width`/`height` non impostano la dimensione (ci pensano le classi):

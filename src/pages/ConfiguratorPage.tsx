@@ -29,7 +29,6 @@ import {
   computeTotal,
   formatOrderSummaryText,
   formatTotal,
-  getMaxPrice,
   getStartingPrice,
   hasBaseLine,
 } from '../utils/pricing'
@@ -119,30 +118,19 @@ export default function ConfiguratorPage() {
     noindex: !product,
   })
 
-  // Dati strutturati Schema.org: Product con intervallo di prezzo (AggregateOffer)
-  // e BreadcrumbList Home > Categoria > Prodotto.
+  // Dati strutturati Schema.org: WebApplication gratuita non commerciale + BreadcrumbList.
   const structuredData = useMemo(() => {
     if (!product) return null
     return {
       '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: product.name,
+      '@type': 'WebApplication',
+      name: `${product.name} — ${SITE_NAME}`,
       description: product.description,
+      applicationCategory: 'DesignApplication',
+      operatingSystem: 'All',
+      isAccessibleForFree: true,
+      url: absoluteUrl(`/${product.categorySlug}/${product.slug}`),
       image: absoluteUrl(product.baseImage),
-      brand: { '@type': 'Brand', name: SITE_NAME },
-      ...(product.pricing
-        ? {
-            offers: {
-              '@type': 'AggregateOffer',
-              priceCurrency: 'EUR',
-              lowPrice: getStartingPrice(product.pricing).toFixed(2),
-              highPrice: getMaxPrice(product.pricing).toFixed(2),
-              offerCount: product.pricing.groups.reduce((count, group) => count + group.options.length, 0),
-              availability: 'https://schema.org/InStock',
-              url: absoluteUrl(`/${product.categorySlug}/${product.slug}`),
-            },
-          }
-        : {}),
     }
   }, [product])
   useStructuredData(structuredData)

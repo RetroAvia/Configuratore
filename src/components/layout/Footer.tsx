@@ -80,7 +80,8 @@ export default function Footer() {
         </nav>
 
         <div className="mt-5 text-center text-sm text-ink-muted">
-          <p>{t('footer.privacyNote')}</p>
+          <p>{t('footer.hobbyNote')}</p>
+          <p className="mt-1">{t('footer.privacyNote')}</p>
           <p className="mt-1">{t('footer.copyright', { year: new Date().getFullYear() })}</p>
         </div>
       </div>

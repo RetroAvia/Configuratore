@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import Header from './Header'
 import Footer from './Footer'
@@ -14,6 +14,23 @@ export default function Layout() {
   const location = useLocation()
   const navigationType = useNavigationType()
   const { t } = useLanguage()
+  const [scrollPct, setScrollPct] = useState(0)
+
+  useEffect(() => {
+    let raf = 0
+    const onScroll = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+        setScrollPct(Math.min(100, (window.scrollY / max) * 100))
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [location.pathname])
 
   // Lo scorrimento lo gestisce il sito, non il browser: con le pagine caricate
   // a pezzi il ripristino automatico arrivava prima del contenuto.
@@ -71,6 +88,14 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-full flex-col">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed left-0 top-0 z-50 h-[2.5px] transition-[width] duration-75"
+        style={{
+          width: `${scrollPct.toFixed(2)}%`,
+          backgroundImage: 'linear-gradient(90deg, #c1272d, #e8b04b)',
+        }}
+      />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-5 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"

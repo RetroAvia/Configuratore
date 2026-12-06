@@ -27,6 +27,8 @@
   --color-success: #6fae6f;
 
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
 
   /*
@@ -313,6 +315,49 @@ body::before {
  * La larghezza viene ricavata dall'altezza disponibile e dalle proporzioni
  * della finestra (`--stage-ratio`, impostata dal componente).
  */
+h1,
+h2 {
+  font-family: var(--font-display);
+}
+
+.serif-flourish {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-text-shimmer {
+    background-size: 220% auto;
+    animation: lab-text-shimmer 7s linear infinite;
+  }
+  @keyframes lab-text-shimmer {
+    to {
+      background-position: 220% center;
+    }
+  }
+}
+
+/* Riquadro con riflesso speculare interattivo 3D per le card */
+.tilt-glare {
+  position: relative;
+  transform-style: preserve-3d;
+}
+.tilt-glare::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  background: radial-gradient(280px circle at var(--glare-x, 50%) var(--glare-y, 50%), rgba(232, 176, 75, 0.14), transparent 65%);
+  transition: opacity 250ms ease;
+}
+.tilt-glare:hover::before {
+  opacity: 1;
+}
+
 @media (min-width: 1024px) {
   .stage-fit {
     width: min(100%, calc((100svh - 7rem) * var(--stage-ratio, 1)));

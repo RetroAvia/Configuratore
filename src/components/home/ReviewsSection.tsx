@@ -11,10 +11,10 @@ export default function ReviewsSection() {
   const { t } = useLanguage()
 
   const stats = [
-    { value: '100+', label: t('reviews.statSales'), icon: PackageCheck },
+    { value: '76+', label: t('reviews.statSales'), icon: PackageCheck },
     { value: '4,9 / 5', label: t('reviews.statWallapop'), icon: Star },
     { value: '100%', label: t('reviews.statEbay'), icon: Award },
-    { value: 'UE', label: t('reviews.statShipping'), icon: ShieldCheck },
+    { value: '2D / 3D', label: t('reviews.statShipping'), icon: ShieldCheck },
   ]
 
   const highlights = [

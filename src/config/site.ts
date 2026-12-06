@@ -93,37 +93,36 @@ export interface BusinessInfo {
 }
 
 export const BUSINESS_INFO: BusinessInfo = {
-  // Gli stessi tempi indicati in "Come funziona" nella home.
   productionTime: {
-    text: 'Circa 1 settimana per gli orologi, 4–5 settimane per i Game Boy, dalla conferma della richiesta.',
+    text: 'Progetto personale coltivato nel tempo libero: indicativamente ~1 settimana per i quadranti Casio e 4–5 settimane per i restauri Game Boy.',
     i18n: {
-      en: 'About 1 week for watches and 4–5 weeks for Game Boys, from when the request is confirmed.',
-      es: 'Alrededor de 1 semana para los relojes y 4–5 semanas para las Game Boy, desde la confirmación del pedido.',
-      fr: 'Environ 1 semaine pour les montres et 4 à 5 semaines pour les Game Boy, à partir de la confirmation.',
+      en: 'Personal spare-time hobby project: roughly ~1 week for Casio dials and 4–5 weeks for Game Boy restorations.',
+      es: 'Proyecto personal en tiempo libre: aprox. ~1 semana para esferas Casio y 4–5 semanas para Game Boy.',
+      fr: 'Projet personnel réalisé sur le temps libre : environ ~1 semaine pour les cadrans Casio et 4 à 5 semaines pour les Game Boy.',
     },
   },
   shipping: {
-    text: 'Spedizione tracciata in Italia (€5,99) e in tutta l’Unione Europea (da €11,90, senza dogana).',
+    text: 'Nessun negozio online né vendita diretta qui: per scambi occasionali tra privati si utilizza spedizione tracciata Italia / UE.',
     i18n: {
-      en: 'Tracked shipping in Italy (€5.99) and across the European Union (from €11.90, no customs).',
-      es: 'Envío con seguimiento en Italia (5,99 €) y en toda la Unión Europea (desde 11,90 €, sin aduanas).',
-      fr: 'Livraison suivie en Italie (5,99 €) et dans toute l’Union européenne (à partir de 11,90 €, sans douane).',
+      en: 'No online store or direct checkout here: occasional private collector transfers use tracked Italy / EU parcel post.',
+      es: 'Sin tienda online ni compra directa aquí: los intercambios privados ocasionales usan envío con seguimiento en UE.',
+      fr: 'Aucune boutique ni vente directe ici : les échanges occasionnels entre collectionneurs se font par envoi suivi UE.',
     },
   },
   payment: {
-    text: 'Nessun addebito immediato dal configuratore: dopo la conferma della richiesta puoi pagare con PayPal Beni e Servizi, bonifico o tramite i nostri shop eBay/Wallapop.',
+    text: 'Sandbox 100% gratuito e senza impegni: le cifre mostrate sono solo una stima indicativa di componenti, gusci e materiali.',
     i18n: {
-      en: 'No immediate charge in the configurator: once your request is confirmed you can pay via PayPal Goods & Services, bank transfer, or our eBay/Wallapop shops.',
-      es: 'Sin cobros inmediatos en el configurador: tras confirmar tu solicitud puedes pagar por PayPal Bienes y Servicios, transferencia bancaria o mediante nuestras tiendas en eBay/Wallapop.',
-      fr: 'Aucun débit immédiat dans le configurateur : après confirmation de la demande, vous pouvez payer par PayPal Biens et Services, virement bancaire ou via nos boutiques eBay/Wallapop.',
+      en: '100% free creative sandbox with zero commitment: figures shown are an indicative estimate of parts, shells, and materials.',
+      es: 'Sandbox 100% gratuito y sin compromiso: los importes son solo una estimación orientativa de piezas y materiales.',
+      fr: 'Sandbox 100% gratuit et sans engagement : les montants affichés sont uniquement une estimation indicative des pièces et matériaux.',
     },
   },
   customerHardware: {
-    text: 'Scegliendo «Game Boy fornito da te» (−50 €), ti inviamo l’indirizzo di spedizione alla conferma; l’invio della tua console è a tuo carico, lavorazione e test completi prima del rientro.',
+    text: 'Scegliendo «Game Boy già in tuo possesso» (−50 € sulla stima), non serve includere una console base donatrice.',
     i18n: {
-      en: 'By choosing “Customer-supplied Game Boy” (−€50), we send you the shipping address upon confirmation; shipping your console to us is at your expense, followed by full modding and testing before return.',
-      es: 'Al elegir «Game Boy proporcionada por ti» (−50 €), te enviamos la dirección tras la confirmación; el envío de tu consola corre a tu cargo, con trabajo y pruebas completas antes de la devolución.',
-      fr: 'En choisissant « Game Boy fournie par vous » (−50 €), nous vous transmettons l’adresse d’expédition à la confirmation ; l’envoi de votre console est à votre charge, suivi de la modification et de tests complets avant le retour.',
+      en: 'Selecting “Customer-supplied Game Boy” (−€50 on estimate) excludes the cost of sourcing a donor console.',
+      es: 'Al elegir «Game Boy proporcionada por ti» (−50 € en la estimación), no hace falta consola base donante.',
+      fr: 'En choisissant « Game Boy fournie par vous » (−50 € sur l’estimation), aucune console donneuse n’est nécessaire.',
     },
   },
 }

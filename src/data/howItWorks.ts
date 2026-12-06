@@ -16,50 +16,50 @@ export interface HowItWorksStep {
 export const howItWorksSteps: HowItWorksStep[] = [
   {
     icon: '🎨',
-    title: 'Personalizza',
+    title: 'Sperimenta in 2D',
     description:
-      'Scegli il tuo prodotto, carica una tua immagine nel configuratore e posizionala, ruotala e scalala finché non è come la vuoi.',
-    titleI18n: { en: 'Customize', es: 'Personaliza', fr: 'Personnalisez' },
+      'Scegli il modello, carica una tua immagine nel sandbox (o usa un esempio) e posizionala, ruotala e regolala al millimetro.',
+    titleI18n: { en: 'Experiment in 2D', es: 'Experimenta en 2D', fr: 'Expérimentez en 2D' },
     descriptionI18n: {
-      en: 'Choose your product, upload your own image in the configurator, and position, rotate and scale it until it looks just right.',
-      es: 'Elige tu producto, sube tu propia imagen en el configurador y colócala, gírala y ajústala hasta que quede como quieres.',
-      fr: 'Choisissez votre produit, importez votre image dans le configurateur, puis positionnez-la, tournez-la et ajustez-la à votre goût.',
+      en: 'Pick a model, upload your own artwork (or test a demo preset) and scale, rotate and align it live.',
+      es: 'Elige un modelo, sube tu imagen (o prueba un ejemplo) y ajústala en tiempo real.',
+      fr: 'Choisissez un modèle, importez votre image (ou un exemple) et ajustez-la en direct.',
     },
   },
   {
     icon: '🖼️',
-    title: 'Scegli le opzioni',
+    title: 'Esplora opzioni & 3D',
     description:
-      'Seleziona le modifiche che vuoi e vedi subito il prezzo, poi genera il render: l’anteprima di come sarà il tuo pezzo.',
-    titleI18n: { en: 'Choose your options', es: 'Elige las opciones', fr: 'Choisissez vos options' },
+      'Seleziona scocca, box 3D o display IPS per vedere la stima indicativa dei componenti e ruota l’anteprima 3D.',
+    titleI18n: { en: 'Explore options & 3D', es: 'Explora opciones y 3D', fr: 'Options et aperçu 3D' },
     descriptionI18n: {
-      en: 'Select the mods you want and see the price right away, then generate the render: a preview of how your piece will look.',
-      es: 'Selecciona las modificaciones que quieres y ve el precio al instante, luego genera el render: la vista previa de cómo será tu pieza.',
-      fr: 'Sélectionnez les modifications souhaitées et voyez tout de suite le prix, puis générez le rendu : un aperçu de votre future pièce.',
+      en: 'Pick shell colors, 3D box or IPS mods to see an indicative parts estimate and inspect in 3D.',
+      es: 'Elige carcasa, caja 3D o pantalla IPS para ver la estimación orientativa de piezas.',
+      fr: 'Choisissez coque, boîte 3D ou écran IPS pour voir l’estimation des pièces et l’aperçu 3D.',
     },
   },
   {
     icon: '📩',
-    title: 'Invia e conferma',
+    title: 'Condividi l’idea',
     description:
-      'Mandacelo su Instagram o via email insieme al riepilogo del prezzo: confermiamo insieme i dettagli prima di iniziare la lavorazione.',
-    titleI18n: { en: 'Send it and confirm', es: 'Envíalo y confirma', fr: 'Envoyez et confirmez' },
+      'Salva il render o mandamelo su Instagram o email per scambiarci idee, suggerimenti tecnici o valutare una creazione da collezione.',
+    titleI18n: { en: 'Share the concept', es: 'Comparte la idea', fr: 'Partagez l’idée' },
     descriptionI18n: {
-      en: 'Send it to us on Instagram or by email, along with the price summary: we’ll confirm the details together before starting the work.',
-      es: 'Envíanoslo por Instagram o email junto con el resumen del precio: confirmamos juntos los detalles antes de empezar el trabajo.',
-      fr: 'Envoyez-le-nous sur Instagram ou par email avec le récapitulatif du prix : nous confirmons ensemble les détails avant de commencer la fabrication.',
+      en: 'Save your render or send it via Instagram or email to swap ideas, tech tips or discuss a collector build.',
+      es: 'Guarda el render o envíalo por Instagram o email para charlar entre aficionados.',
+      fr: 'Enregistrez le rendu ou envoyez-le sur Instagram pour échanger entre passionnés.',
     },
   },
   {
     icon: '📦',
-    title: 'Ricevilo a casa',
+    title: 'Banco artigianale',
     description:
-      'Realizziamo il tuo pezzo su misura e te lo spediamo: circa 1 settimana per gli orologi, 4-5 settimane per i Game Boy.',
-    titleI18n: { en: 'Receive it at home', es: 'Recíbelo en casa', fr: 'Recevez-le chez vous' },
+      'Ogni pezzo nasce nel tempo libero per pura passione: circa 1 settimana per i Casio e 4–5 settimane per i restauri Game Boy.',
+    titleI18n: { en: 'Hobbyist workbench', es: 'Taller aficionado', fr: 'Établi passionné' },
     descriptionI18n: {
-      en: 'We craft your custom piece and ship it to you: about 1 week for watches, 4-5 weeks for Game Boys.',
-      es: 'Fabricamos tu pieza a medida y te la enviamos: alrededor de 1 semana para los relojes, 4-5 semanas para las Game Boy.',
-      fr: 'Nous fabriquons votre pièce sur mesure et vous l’expédions : environ 1 semaine pour les montres, 4 à 5 semaines pour les Game Boy.',
+      en: 'Each piece is crafted in spare time out of passion: roughly 1 week for Casio dials and 4–5 weeks for Game Boy restorations.',
+      es: 'Cada pieza nace en tiempo libre por afición: aprox. 1 semana para Casio y 4–5 semanas para Game Boy.',
+      fr: 'Chaque pièce naît sur le temps libre par passion : environ 1 semaine pour Casio et 4–5 semaines pour Game Boy.',
     },
   },
 ]

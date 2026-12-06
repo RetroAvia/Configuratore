@@ -1,3 +1,4 @@
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import type { CategoryConfig } from '../../types/product'
@@ -9,8 +10,24 @@ interface CategoryCardProps {
   category: CategoryConfig
 }
 
-/** Stessa sfumatura del brand usata per i badge di HowItWorks, i bottoni principali e l'evidenziazione nell'hero: qui sull'icona rende il riquadro subito più "di prodotto" invece di una semplice emoji fluttuante. */
 const BRAND_GRADIENT = 'linear-gradient(135deg, #c1272d, #e8b04b)'
+
+function handleTiltMove(e: ReactPointerEvent<HTMLAnchorElement>) {
+  if (e.pointerType !== 'mouse') return
+  const el = e.currentTarget
+  const r = el.getBoundingClientRect()
+  const px = (e.clientX - r.left) / r.width
+  const py = (e.clientY - r.top) / r.height
+  const rx = (0.5 - py) * 7
+  const ry = (px - 0.5) * 7
+  el.style.setProperty('--glare-x', `${(px * 100).toFixed(1)}%`)
+  el.style.setProperty('--glare-y', `${(py * 100).toFixed(1)}%`)
+  el.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-5px)`
+}
+
+function handleTiltLeave(e: ReactPointerEvent<HTMLAnchorElement>) {
+  e.currentTarget.style.transform = ''
+}
 
 export default function CategoryCard({ category }: CategoryCardProps) {
   const { t, tr } = useLanguage()
@@ -20,7 +37,10 @@ export default function CategoryCard({ category }: CategoryCardProps) {
   return (
     <Link
       to={`/${category.slug}`}
-      className="group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-surface p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_36px_-18px_rgba(0,0,0,0.75)] transition-all duration-500 ease-fluid hover:-translate-y-1.5 hover:border-primary/60 hover:shadow-[inset_0_1px_0_rgba(232,176,75,0.22),0_25px_50px_-12px_rgba(193,39,45,0.18)] sm:p-8"
+      onPointerMove={handleTiltMove}
+      onPointerLeave={handleTiltLeave}
+      className="tilt-glare group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-surface p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_36px_-18px_rgba(0,0,0,0.75)] transition-[border-color,box-shadow] duration-300 ease-fluid hover:border-primary/60 hover:shadow-[inset_0_1px_0_rgba(232,176,75,0.22),0_25px_50px_-12px_rgba(193,39,45,0.18)] sm:p-8"
+      style={{ transition: 'transform 160ms ease-out, border-color 300ms ease, box-shadow 300ms ease' } as CSSProperties}
     >
       {/* Alone di colore sempre leggermente visibile (non solo in hover): dà profondità al riquadro anche a riposo, invece di un unico piano di colore piatto. */}
       <div
