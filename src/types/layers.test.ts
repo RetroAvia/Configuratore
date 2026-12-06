@@ -23,8 +23,8 @@ describe('regolazioni strato immagine', () => {
 })
 
 describe('preset demo', () => {
-  it('include 4 preset originali con anteprima SVG valida', () => {
-    expect(DEMO_PRESETS).toHaveLength(4)
+  it('include 6 preset originali con anteprima SVG valida', () => {
+    expect(DEMO_PRESETS).toHaveLength(6)
     for (const preset of DEMO_PRESETS) {
       expect(preset.id.length).toBeGreaterThan(0)
       expect(preset.previewUrl).toMatch(/^data:image\/svg\+xml/)

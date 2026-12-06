@@ -21,7 +21,7 @@ import {
 import UploadPrompt from './UploadPrompt'
 import { playSnap } from '../../utils/sound'
 import { useLanguage } from '../../i18n/useLanguage'
-import { Box, Check, Eye, Maximize2, ZoomIn } from 'lucide-react'
+import { Box, Check, Eye, Maximize2, SunMedium, ZoomIn } from 'lucide-react'
 
 interface ConfiguratorCanvasProps {
   product: ProductConfig
@@ -221,7 +221,8 @@ function ConfiguratorCanvas({
   /** Lo "stage": un riquadro con le proporzioni della foto, dove tutto è posizionato in percentuale. */
   const stageRef = useRef<HTMLDivElement>(null)
   const [inspect3D, setInspect3D] = useState(false)
-  const [tilt3D, setTilt3D] = useState({ rx: 0, ry: 0 })
+  const [tilt3D, setTilt3D] = useState({ rx: 0, ry: 0, gx: 30, gy: 25 })
+  const [studioBackdrop, setStudioBackdrop] = useState<'obsidian' | 'brass' | 'light'>('obsidian')
   const [isDraggingFile, setIsDraggingFile] = useState(false)
   const [isInteracting, setIsInteracting] = useState(false)
   const [snap, setSnap] = useState({ x: false, y: false })
@@ -559,6 +560,8 @@ function ConfiguratorCanvas({
       setTilt3D({
         rx: (0.5 - py) * 18,
         ry: (px - 0.5) * 20,
+        gx: px * 100,
+        gy: py * 100,
       })
     }
   }
@@ -595,6 +598,13 @@ function ConfiguratorCanvas({
   const buttonClass =
     'glass-surface pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-border/70 px-3 py-2 text-xs font-semibold text-ink shadow-lg transition-colors hover:border-primary/60'
 
+  const backdropBackground =
+    studioBackdrop === 'brass'
+      ? 'radial-gradient(circle at 50% 35%, #3a2a1d 0%, #1c1410 68%, #120d0b 100%)'
+      : studioBackdrop === 'light'
+        ? 'radial-gradient(circle at 50% 30%, #f7f3ec 0%, #e4dccf 100%)'
+        : undefined
+
   return (
     <div className="w-full">
       {/* Finestra visibile: mostra l'intera foto o, per gli orologi, solo la cassa. */}
@@ -604,6 +614,7 @@ function ConfiguratorCanvas({
           {
             aspectRatio: `${view.width} / ${view.height}`,
             ['--stage-ratio' as string]: view.width / view.height,
+            background: backdropBackground,
             transform: inspect3D
               ? `perspective(1100px) rotateX(${tilt3D.rx.toFixed(2)}deg) rotateY(${tilt3D.ry.toFixed(2)}deg) scale(0.97)`
               : undefined,
@@ -613,12 +624,22 @@ function ConfiguratorCanvas({
               : {}),
           } as CSSProperties
         }
-        onPointerLeave={() => inspect3D && setTilt3D({ rx: 4, ry: -6 })}
+        onPointerLeave={() => inspect3D && setTilt3D({ rx: 4, ry: -6, gx: 30, gy: 25 })}
         onDragEnter={handleDragEnter}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
+        {inspect3D && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-20"
+            style={{
+              background: `radial-gradient(360px circle at ${tilt3D.gx.toFixed(1)}% ${tilt3D.gy.toFixed(1)}%, rgba(232, 176, 75, 0.24), rgba(255, 255, 255, 0.08) 38%, transparent 72%)`,
+              mixBlendMode: 'screen',
+            }}
+          />
+        )}
         <div ref={stageRef} className="absolute" style={stageStyle} onPointerMove={handleStagePointerMove}>
           {/* 1. Foto del prodotto */}
           {baseImageEl ? (
@@ -878,7 +899,7 @@ function ConfiguratorCanvas({
               onClick={() => {
                 setInspect3D((cur) => {
                   const next = !cur
-                  if (next) setTilt3D({ rx: 5, ry: -8 })
+                  if (next) setTilt3D({ rx: 5, ry: -8, gx: 30, gy: 25 })
                   return next
                 })
               }}
@@ -891,6 +912,19 @@ function ConfiguratorCanvas({
             >
               <Box className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} aria-hidden="true" />
               {t('configuratorCanvas.inspect3d')}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setStudioBackdrop((cur) =>
+                  cur === 'obsidian' ? 'brass' : cur === 'brass' ? 'light' : 'obsidian',
+                )
+              }
+              aria-label={t('configuratorCanvas.backdropAria')}
+              className={buttonClass}
+            >
+              <SunMedium className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} aria-hidden="true" />
+              {t(`configuratorCanvas.backdrop.${studioBackdrop}` as const)}
             </button>
             {shellFinish && !previewOriginal && (
               <span className="glass-surface inline-flex items-center gap-1.5 rounded-full border border-border/70 px-3 py-1.5 text-[11px] font-semibold text-ink shadow-lg">

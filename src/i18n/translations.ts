@@ -258,7 +258,12 @@ const it = {
   'faq.a5': 'Supportiamo JPG, PNG e WEBP fino a 25 MB. Se non hai un’immagine pronta, puoi provare subito uno dei nostri sfondi demo o aggiungere del testo personalizzato.',
 
   'configuratorCanvas.inspect3d': 'Vista 3D',
+  'configuratorCanvas.backdrop.obsidian': 'Sfondo: Ossidiana',
+  'configuratorCanvas.backdrop.brass': 'Sfondo: Ottone',
+  'configuratorCanvas.backdrop.light': 'Sfondo: Luce Studio',
+  'configuratorCanvas.backdropAria': 'Cambia sfondo studio',
   'configuratorCanvas.shellBadge': ((vars: Vars) => `Scocca: ${vars.label}`) as Value,
+  'configuratorPage.inspireMe': 'Ispirami!',
 
   'toolbar.addText': 'Aggiungi testo',
   'toolbar.editText': 'Modifica testo',
@@ -526,7 +531,12 @@ const en: Record<TranslationKey, Value> = {
   'faq.a5': 'We support JPG, PNG, and WEBP up to 25 MB. No image handy? Try one of our 1-tap demo backgrounds or add custom text right away.',
 
   'configuratorCanvas.inspect3d': '3D View',
+  'configuratorCanvas.backdrop.obsidian': 'Backdrop: Obsidian',
+  'configuratorCanvas.backdrop.brass': 'Backdrop: Brass',
+  'configuratorCanvas.backdrop.light': 'Backdrop: Studio Light',
+  'configuratorCanvas.backdropAria': 'Switch studio backdrop',
   'configuratorCanvas.shellBadge': (vars) => `Shell: ${vars.label}`,
+  'configuratorPage.inspireMe': 'Inspire me!',
 
   'toolbar.addText': 'Add text',
   'toolbar.editText': 'Edit text',
@@ -791,7 +801,12 @@ const es: Record<TranslationKey, Value> = {
   'faq.a5': 'Admitimos JPG, PNG y WEBP de hasta 25 MB. Si no tienes imagen a mano, prueba uno de nuestros fondos demo o añade texto al instante.',
 
   'configuratorCanvas.inspect3d': 'Vista 3D',
+  'configuratorCanvas.backdrop.obsidian': 'Fondo: Obsidiana',
+  'configuratorCanvas.backdrop.brass': 'Fondo: Latón',
+  'configuratorCanvas.backdrop.light': 'Fondo: Luz Estudio',
+  'configuratorCanvas.backdropAria': 'Cambiar fondo de estudio',
   'configuratorCanvas.shellBadge': (vars) => `Carcasa: ${vars.label}`,
+  'configuratorPage.inspireMe': '¡Inspírame!',
 
   'toolbar.addText': 'Añadir texto',
   'toolbar.editText': 'Editar texto',
@@ -1056,7 +1071,12 @@ const fr: Record<TranslationKey, Value> = {
   'faq.a5': 'JPG, PNG et WEBP jusqu’à 25 Mo. Pas d’image sous la main ? Testez nos fonds démo en 1 clic ou ajoutez un texte personnalisé.',
 
   'configuratorCanvas.inspect3d': 'Vue 3D',
+  'configuratorCanvas.backdrop.obsidian': 'Fond : Obsidienne',
+  'configuratorCanvas.backdrop.brass': 'Fond : Laiton',
+  'configuratorCanvas.backdrop.light': 'Fond : Studio Clair',
+  'configuratorCanvas.backdropAria': 'Changer le fond studio',
   'configuratorCanvas.shellBadge': (vars) => `Coque : ${vars.label}`,
+  'configuratorPage.inspireMe': 'Inspire-moi !',
 
   'toolbar.addText': 'Ajouter du texte',
   'toolbar.editText': 'Modifier le texte',

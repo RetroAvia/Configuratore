@@ -10,7 +10,7 @@ import PricingPanel from '../components/configurator/PricingPanel'
 import SendPanel from '../components/configurator/SendPanel'
 import type { SendChannel } from '../components/configurator/SendPanel'
 import StickyTotalBar from '../components/configurator/StickyTotalBar'
-import { Link2 } from 'lucide-react'
+import { Link2, Sparkles } from 'lucide-react'
 import type { ImageLayer, LayerAdjustments, TextLayerMeta } from '../types/layers'
 import type { ClipShape } from '../types/product'
 import { useHtmlImageStatus } from '../hooks/useHtmlImage'
@@ -20,7 +20,7 @@ import { useOrderDraft } from '../hooks/useOrderDraft'
 import { ImageLoadError, loadImageFromFile } from '../utils/fileValidation'
 import { downloadBlob, renderPrintFile, renderProductComposite } from '../utils/exportImage'
 import { renderQuoteCard } from '../utils/exportQuoteCard'
-import { loadPresetImage, type DemoPreset } from '../data/presets'
+import { DEMO_PRESETS, loadPresetImage, type DemoPreset } from '../data/presets'
 import { renderTextLayerImage } from '../utils/textLayer'
 import { playBack, playError, playExportSuccess, playUpload } from '../utils/sound'
 import {
@@ -379,6 +379,17 @@ export default function ConfiguratorPage() {
     },
     [collage, showError, t, modelSlug, categorySlug],
   )
+
+  const lastPresetIdxRef = useRef(-1)
+  const handleInspireMe = useCallback(() => {
+    if (DEMO_PRESETS.length === 0) return
+    let idx = Math.floor(Math.random() * DEMO_PRESETS.length)
+    if (DEMO_PRESETS.length > 1 && idx === lastPresetIdxRef.current) {
+      idx = (idx + 1) % DEMO_PRESETS.length
+    }
+    lastPresetIdxRef.current = idx
+    handleLoadPreset(DEMO_PRESETS[idx])
+  }, [handleLoadPreset])
 
   const handleAddTextLayer = useCallback(
     async (meta: TextLayerMeta) => {
@@ -787,40 +798,50 @@ export default function ConfiguratorPage() {
         </p>
       </div>
 
-      {(() => {
-        const siblings = getProductsByCategory(category.slug)
-        if (siblings.length <= 1) return null
-        return (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-ink-muted">{t('configuratorPage.switchModel')}</span>
-            {siblings.map((sibling) => {
-              const isCurrent = sibling.slug === product.slug
-              return (
-                <Link
-                  key={sibling.slug}
-                  to={`/${sibling.categorySlug}/${sibling.slug}`}
-                  onClick={() => !isCurrent && playBack()}
-                  aria-current={isCurrent ? 'page' : undefined}
-                  className={
-                    isCurrent
-                      ? 'inline-flex items-center gap-2 rounded-full border border-accent/60 bg-accent/15 px-3 py-1 text-xs font-semibold text-ink shadow-sm'
-                      : 'inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink-muted transition-colors hover:border-primary/60 hover:text-ink'
-                  }
-                >
-                  <img
-                    src={sibling.thumbnail}
-                    alt=""
-                    width={16}
-                    height={16}
-                    className="h-4 w-4 rounded-sm object-contain"
-                  />
-                  <span>{sibling.name}</span>
-                </Link>
-              )
-            })}
-          </div>
-        )
-      })()}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {(() => {
+          const siblings = getProductsByCategory(category.slug)
+          if (siblings.length <= 1) return null
+          return (
+            <>
+              <span className="text-xs font-medium text-ink-muted">{t('configuratorPage.switchModel')}</span>
+              {siblings.map((sibling) => {
+                const isCurrent = sibling.slug === product.slug
+                return (
+                  <Link
+                    key={sibling.slug}
+                    to={`/${sibling.categorySlug}/${sibling.slug}`}
+                    onClick={() => !isCurrent && playBack()}
+                    aria-current={isCurrent ? 'page' : undefined}
+                    className={
+                      isCurrent
+                        ? 'inline-flex items-center gap-2 rounded-full border border-accent/60 bg-accent/15 px-3 py-1 text-xs font-semibold text-ink shadow-sm'
+                        : 'inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink-muted transition-colors hover:border-primary/60 hover:text-ink'
+                    }
+                  >
+                    <img
+                      src={sibling.thumbnail}
+                      alt=""
+                      width={16}
+                      height={16}
+                      className="h-4 w-4 rounded-sm object-contain"
+                    />
+                    <span>{sibling.name}</span>
+                  </Link>
+                )
+              })}
+            </>
+          )
+        })()}
+        <button
+          type="button"
+          onClick={handleInspireMe}
+          className="inline-flex items-center gap-1.5 rounded-full border border-accent/50 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent transition-colors hover:border-accent hover:bg-accent/20"
+        >
+          <Sparkles className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+          <span>{t('configuratorPage.inspireMe')}</span>
+        </button>
+      </div>
 
       <div className="mt-6 grid grid-cols-1 gap-8 sm:mt-10 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* Su computer l'anteprima resta visibile mentre si scorrono gli strumenti. */}

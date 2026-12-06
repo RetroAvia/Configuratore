@@ -252,6 +252,91 @@ export const DEMO_PRESETS: DemoPreset[] = [
       ctx.fill()
     },
   },
+  {
+    id: 'tokyo-neon',
+    name: 'Tokyo Neon',
+    nameI18n: { en: 'Tokyo Neon', es: 'Tokio Neón', fr: 'Tokyo Néon' },
+    previewUrl: createSvgDataUrl(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80"><rect width="120" height="80" fill="#0d0718"/><rect x="14" y="24" width="16" height="44" fill="#1b1035" stroke="#ff2e93" stroke-width="1.4"/><rect x="38" y="14" width="20" height="54" fill="#1b1035" stroke="#22d3ee" stroke-width="1.4"/><rect x="66" y="20" width="18" height="48" fill="#1b1035" stroke="#e8b04b" stroke-width="1.4"/><rect x="90" y="30" width="16" height="38" fill="#1b1035" stroke="#ff2e93" stroke-width="1.4"/><line x1="0" y1="68" x2="120" y2="68" stroke="#22d3ee" stroke-width="2"/></svg>`,
+    ),
+    draw: (ctx, w, h) => {
+      const sky = ctx.createLinearGradient(0, 0, 0, h)
+      sky.addColorStop(0, '#07040f')
+      sky.addColorStop(0.65, '#190b2e')
+      sky.addColorStop(1, '#091522')
+      ctx.fillStyle = sky
+      ctx.fillRect(0, 0, w, h)
+
+      const bars = [
+        { x: 0.08, y: 0.28, bw: 0.14, c: '#ff2e93' },
+        { x: 0.25, y: 0.14, bw: 0.17, c: '#22d3ee' },
+        { x: 0.46, y: 0.22, bw: 0.16, c: '#e8b04b' },
+        { x: 0.66, y: 0.12, bw: 0.15, c: '#ff2e93' },
+        { x: 0.84, y: 0.3, bw: 0.1, c: '#22d3ee' },
+      ]
+      for (const b of bars) {
+        const bx = w * b.x
+        const by = h * b.y
+        const bw = w * b.bw
+        const bh = h * 0.78 - by
+        ctx.fillStyle = '#120a24'
+        ctx.fillRect(bx, by, bw, bh)
+        ctx.strokeStyle = b.c
+        ctx.lineWidth = 4
+        ctx.strokeRect(bx, by, bw, bh)
+        ctx.fillStyle = b.c
+        for (let wy = by + 24; wy < by + bh - 24; wy += 36) {
+          ctx.fillRect(bx + 18, wy, bw - 36, 8)
+        }
+      }
+
+      ctx.strokeStyle = '#22d3ee'
+      ctx.lineWidth = 3
+      for (let i = 0; i < 6; i++) {
+        const y = h * 0.78 + i * (h * 0.04)
+        ctx.globalAlpha = 0.7 - i * 0.09
+        ctx.beginPath()
+        ctx.moveTo(0, y)
+        ctx.lineTo(w, y)
+        ctx.stroke()
+      }
+      ctx.globalAlpha = 1
+    },
+  },
+  {
+    id: 'seigaiha-gold',
+    name: 'Seigaiha Gold',
+    nameI18n: { en: 'Seigaiha Gold', es: 'Seigaiha Oro', fr: 'Seigaiha Or' },
+    previewUrl: createSvgDataUrl(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80"><rect width="120" height="80" fill="#121420"/><g fill="none" stroke="#e8b04b" stroke-width="1.3"><circle cx="30" cy="40" r="22"/><circle cx="30" cy="40" r="14"/><circle cx="90" cy="40" r="22"/><circle cx="90" cy="40" r="14"/><circle cx="60" cy="60" r="22"/><circle cx="60" cy="60" r="14"/></g></svg>`,
+    ),
+    draw: (ctx, w, h) => {
+      const bg = ctx.createLinearGradient(0, 0, w, h)
+      bg.addColorStop(0, '#0f1322')
+      bg.addColorStop(1, '#1a1210')
+      ctx.fillStyle = bg
+      ctx.fillRect(0, 0, w, h)
+
+      const stepX = 150
+      const stepY = 75
+      for (let row = -1; row * stepY <= h + stepY; row++) {
+        const offsetX = row % 2 === 0 ? 0 : stepX / 2
+        for (let col = -1; col * stepX <= w + stepX; col++) {
+          const cx = col * stepX + offsetX
+          const cy = row * stepY
+          for (const r of [74, 54, 34, 15]) {
+            ctx.beginPath()
+            ctx.arc(cx, cy, r, Math.PI, 0)
+            ctx.fillStyle = r === 74 ? '#15192a' : 'transparent'
+            if (r === 74) ctx.fill()
+            ctx.strokeStyle = r === 74 ? '#e8b04b' : r === 54 ? 'rgba(232,176,75,0.65)' : '#c1272d'
+            ctx.lineWidth = r === 74 ? 3 : 2
+            ctx.stroke()
+          }
+        }
+      }
+    },
+  },
 ]
 
 export async function loadPresetImage(preset: DemoPreset): Promise<LoadedUserImage> {
