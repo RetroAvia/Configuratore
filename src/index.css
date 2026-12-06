@@ -142,37 +142,35 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* Anello che si espande brevemente quando un'opzione del pannello Opzioni e Prezzo viene selezionata. */
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes option-select-ring {
-    from {
-      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 60%, transparent);
-    }
-    to {
-      box-shadow: 0 0 0 9px color-mix(in srgb, var(--color-accent) 0%, transparent);
-    }
+@keyframes option-select-ring {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 60%, transparent);
   }
-  .animate-option-select {
-    animation: option-select-ring 550ms ease-out;
+  to {
+    box-shadow: 0 0 0 9px color-mix(in srgb, var(--color-accent) 0%, transparent);
   }
+}
+.animate-option-select {
+  animation: option-select-ring 550ms ease-out;
+}
 
-  /* Piccolo "pop" di conferma quando si carica un'immagine o si genera il render. */
-  @keyframes gentle-pop {
-    0% { transform: scale(0.92); opacity: 0; }
-    60% { transform: scale(1.02); opacity: 1; }
-    100% { transform: scale(1); opacity: 1; }
-  }
-  .animate-gentle-pop {
-    animation: gentle-pop 320ms ease-out;
-  }
+/* Piccolo "pop" di conferma quando si carica un'immagine o si genera il render. */
+@keyframes gentle-pop {
+  0% { transform: scale(0.92); opacity: 0; }
+  60% { transform: scale(1.02); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.animate-gentle-pop {
+  animation: gentle-pop 320ms ease-out;
+}
 
-  /* Transizione morbida tra una pagina e l'altra (home → categoria → configuratore). */
-  @keyframes page-fade-in {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .animate-page-in {
-    animation: page-fade-in 280ms ease-out;
-  }
+/* Transizione morbida tra una pagina e l'altra (home → categoria → configuratore). */
+@keyframes page-fade-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-page-in {
+  animation: page-fade-in 280ms ease-out;
 }
 
 /*
@@ -185,21 +183,11 @@ input[type='range']::-moz-range-thumb {
 .reveal {
   opacity: 0;
   transform: translateY(22px);
+  transition: opacity 700ms var(--ease-fluid), transform 700ms var(--ease-fluid);
 }
 .reveal-visible {
   opacity: 1;
   transform: translateY(0);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .reveal {
-    transition: opacity 700ms var(--ease-fluid), transform 700ms var(--ease-fluid);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .reveal {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 /*
@@ -207,41 +195,35 @@ input[type='range']::-moz-range-thumb {
  * un minimo di vita alla pagina senza distrarre: solo opacity/transform
  * (accelerate via GPU), mai proprietà che costringono al reflow.
  */
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes drift-a {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(4%, 6%) scale(1.08); }
-  }
-  @keyframes drift-b {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(-5%, -4%) scale(1.1); }
-  }
-  .animate-drift-a {
-    animation: drift-a 22s var(--ease-fluid) infinite;
-  }
-  .animate-drift-b {
-    animation: drift-b 26s var(--ease-fluid) infinite;
-  }
+@keyframes drift-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(4%, 6%) scale(1.08); }
+}
+@keyframes drift-b {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-5%, -4%) scale(1.1); }
+}
+.animate-drift-a {
+  animation: drift-a 22s var(--ease-fluid) infinite;
+}
+.animate-drift-b {
+  animation: drift-b 26s var(--ease-fluid) infinite;
 }
 
-/* Comparsa di un toast (notifica flottante): scivola leggermente dall'alto e sfuma in dentro. Fuori da qualunque media query il toast resta comunque visibile (opacity: 1 di base) — l'animazione è solo un arricchimento per chi non ha impostato "riduci animazioni". */
+/* Comparsa di un toast (notifica flottante): scivola leggermente dall'alto e sfuma in dentro. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
 .animate-toast-in {
   opacity: 1;
-}
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes toast-in {
-    from {
-      opacity: 0;
-      transform: translateY(-10px) scale(0.97);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-  }
-  .animate-toast-in {
-    animation: toast-in 0.35s var(--ease-fluid);
-  }
+  animation: toast-in 0.35s var(--ease-fluid);
 }
 
 /*
@@ -326,15 +308,13 @@ h2 {
   font-weight: 400;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .animate-text-shimmer {
-    background-size: 220% auto;
-    animation: lab-text-shimmer 7s linear infinite;
-  }
-  @keyframes lab-text-shimmer {
-    to {
-      background-position: 220% center;
-    }
+.animate-text-shimmer {
+  background-size: 220% auto;
+  animation: lab-text-shimmer 7s linear infinite;
+}
+@keyframes lab-text-shimmer {
+  to {
+    background-position: 220% center;
   }
 }
 
