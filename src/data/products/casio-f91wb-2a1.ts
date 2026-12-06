@@ -16,9 +16,9 @@ export const casioF91wb2a1: ProductConfig = {
   baseImage: '/products/casio-f91wb-2a1/base.webp',
   socialImage: '/products/casio-f91wb-2a1/social.jpg',
   overlayImage: '/products/casio-f91wb-2a1/overlay.webp',
-  canvas: { width: 1000, height: 1845 },
-  clipArea: { type: 'rect', x: 274, y: 781, width: 441, height: 249, radius: 24 },
-  editorView: { x: 110, y: 477, width: 780, height: 842 },
+  canvas: { width: 1000, height: 1851 },
+  clipArea: { type: 'rect', x: 230, y: 784, width: 519, height: 254, radius: 18 },
+  editorView: { x: 110, y: 480, width: 780, height: 842 },
   exportFileName: 'casio-f91wb-blu-personalizzato.png',
   pricing: buildCasioPricing(49.9),
 }

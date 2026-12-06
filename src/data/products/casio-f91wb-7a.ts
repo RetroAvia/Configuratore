@@ -16,9 +16,9 @@ export const casioF91wb7a: ProductConfig = {
   baseImage: '/products/casio-f91wb-7a/base.webp',
   socialImage: '/products/casio-f91wb-7a/social.jpg',
   overlayImage: '/products/casio-f91wb-7a/overlay.webp',
-  canvas: { width: 1000, height: 1846 },
-  clipArea: { type: 'rect', x: 274, y: 780, width: 445, height: 251, radius: 24 },
-  editorView: { x: 110, y: 476, width: 780, height: 842 },
+  canvas: { width: 1000, height: 1847 },
+  clipArea: { type: 'rect', x: 236, y: 779, width: 515, height: 253, radius: 18 },
+  editorView: { x: 110, y: 475, width: 780, height: 842 },
   exportFileName: 'casio-f91wb-bianco-personalizzato.png',
   pricing: buildCasioPricing(49.9),
 }

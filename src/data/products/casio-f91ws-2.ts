@@ -16,9 +16,9 @@ export const casioF91ws2: ProductConfig = {
   baseImage: '/products/casio-f91ws-2/base.webp',
   socialImage: '/products/casio-f91ws-2/social.jpg',
   overlayImage: '/products/casio-f91ws-2/overlay.webp',
-  canvas: { width: 1000, height: 1831 },
-  clipArea: { type: 'rect', x: 274, y: 777, width: 452, height: 248, radius: 24 },
-  editorView: { x: 110, y: 473, width: 780, height: 842 },
+  canvas: { width: 1000, height: 1834 },
+  clipArea: { type: 'rect', x: 232, y: 776, width: 517, height: 255, radius: 18 },
+  editorView: { x: 110, y: 472, width: 780, height: 842 },
   exportFileName: 'casio-f91ws-azzurro-personalizzato.png',
   pricing: buildCasioPricing(49.9),
 }
