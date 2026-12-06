@@ -596,7 +596,7 @@ function ConfiguratorCanvas({
   }, [showGrid, nativeW, nativeH, strokeUnit])
 
   const buttonClass =
-    'glass-surface pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-border/70 px-3 py-2 text-xs font-semibold text-ink shadow-lg transition-colors hover:border-primary/60'
+    'glass-surface pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 rounded-full border border-border/70 px-2.5 py-1.5 text-[11px] sm:px-3 sm:py-2 sm:text-xs font-semibold text-ink shadow-lg transition-colors hover:border-primary/60'
 
   const backdropBackground =
     studioBackdrop === 'brass'
@@ -874,8 +874,8 @@ function ConfiguratorCanvas({
         </div>
 
         {/* Comandi sovrapposti alla finestra */}
-        <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="pointer-events-none absolute inset-x-2.5 top-2.5 sm:inset-x-3 sm:top-3 flex items-start justify-between gap-1.5 sm:gap-2">
+          <div className="flex flex-wrap items-center gap-1 sm:gap-2">
             {previewOriginal && (
               <span
                 aria-hidden="true"
@@ -906,7 +906,7 @@ function ConfiguratorCanvas({
               aria-pressed={inspect3D}
               className={
                 inspect3D
-                  ? 'pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent/20 px-3 py-2 text-xs font-semibold text-accent shadow-lg backdrop-blur-md transition-colors'
+                  ? 'pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 rounded-full border border-accent bg-accent/20 px-2.5 py-1.5 text-[11px] sm:px-3 sm:py-2 sm:text-xs font-semibold text-accent shadow-lg backdrop-blur-md transition-colors'
                   : buttonClass
               }
             >
