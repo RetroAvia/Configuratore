@@ -10,7 +10,8 @@ import PricingPanel from '../components/configurator/PricingPanel'
 import SendPanel from '../components/configurator/SendPanel'
 import type { SendChannel } from '../components/configurator/SendPanel'
 import StickyTotalBar from '../components/configurator/StickyTotalBar'
-import { Link2, Sparkles } from 'lucide-react'
+import { HelpCircle, Link2, Sparkles } from 'lucide-react'
+import GuidedTour, { TOUR_STORAGE_KEY } from '../components/configurator/GuidedTour'
 import type { ImageLayer, LayerAdjustments, TextLayerMeta } from '../types/layers'
 import type { ClipShape } from '../types/product'
 import { useHtmlImageStatus } from '../hooks/useHtmlImage'
@@ -390,6 +391,36 @@ export default function ConfiguratorPage() {
     lastPresetIdxRef.current = idx
     handleLoadPreset(DEMO_PRESETS[idx])
   }, [handleLoadPreset])
+
+  const [tourOpen, setTourOpen] = useState(() => {
+    try {
+      return localStorage.getItem(TOUR_STORAGE_KEY) !== 'done'
+    } catch {
+      return false
+    }
+  })
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return
+      const activeTag = document.activeElement?.tagName
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return
+      const k = e.key.toLowerCase()
+      if (k === 'z' && !e.shiftKey) {
+        if (collage.canUndo) {
+          e.preventDefault()
+          collage.undo()
+        }
+      } else if (k === 'y' || (k === 'z' && e.shiftKey)) {
+        if (collage.canRedo) {
+          e.preventDefault()
+          collage.redo()
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [collage])
 
   const handleAddTextLayer = useCallback(
     async (meta: TextLayerMeta) => {
@@ -841,6 +872,14 @@ export default function ConfiguratorPage() {
           <Sparkles className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
           <span>{t('configuratorPage.inspireMe')}</span>
         </button>
+        <button
+          type="button"
+          onClick={() => setTourOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-ink-muted transition-colors hover:border-accent hover:text-ink"
+        >
+          <HelpCircle className="h-3.5 w-3.5 text-accent" strokeWidth={2} aria-hidden="true" />
+          <span>{t('configuratorPage.guideBtn')}</span>
+        </button>
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-8 sm:mt-10 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -971,6 +1010,15 @@ export default function ConfiguratorPage() {
           }
         />
       )}
+      <GuidedTour
+        open={tourOpen}
+        hasPricing={Boolean(pricing)}
+        onClose={() => setTourOpen(false)}
+        onTryInspire={handleInspireMe}
+        onJumpToOptions={() =>
+          document.getElementById('opzioni-e-prezzo')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+      />
     </div>
   )
 }

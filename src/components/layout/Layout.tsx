@@ -9,12 +9,27 @@ import { useLanguage } from '../../i18n/useLanguage'
 const savedScroll = new Map<string, number>()
 /** Per quanti fotogrammi (circa un secondo) si aspetta che la pagina sia abbastanza lunga da ripristinare lo scorrimento. */
 const RESTORE_MAX_FRAMES = 60
+const EMBED_SESSION_KEY = 'retroavia_embed_mode'
+
+function checkEmbedMode(search: string): boolean {
+  try {
+    const params = new URLSearchParams(search)
+    if (params.get('embed') === '1') {
+      sessionStorage.setItem(EMBED_SESSION_KEY, '1')
+      return true
+    }
+    return sessionStorage.getItem(EMBED_SESSION_KEY) === '1' && window.self !== window.top
+  } catch {
+    return false
+  }
+}
 
 export default function Layout() {
   const location = useLocation()
   const navigationType = useNavigationType()
   const { t } = useLanguage()
   const [scrollPct, setScrollPct] = useState(0)
+  const isEmbedded = checkEmbedMode(location.search)
 
   useEffect(() => {
     let raf = 0
@@ -102,7 +117,7 @@ export default function Layout() {
       >
         {t('layout.skipToContent')}
       </a>
-      <Header />
+      {!isEmbedded && <Header />}
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         {/* La `key` sul pathname forza il remount di questo wrapper a ogni
             cambio pagina (home → categoria → configuratore), retriggerando
@@ -117,7 +132,7 @@ export default function Layout() {
           </AppErrorBoundary>
         </div>
       </main>
-      <Footer />
+      {!isEmbedded && <Footer />}
     </div>
   )
 }
