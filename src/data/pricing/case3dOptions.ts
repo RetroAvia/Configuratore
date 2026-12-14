@@ -2,9 +2,9 @@ import type { OptionRequirement, PriceOptionValue, ProductPricing } from '../../
 
 /**
  * Opzioni e listino per le custodie rigide stampate in 3D su Bambu Lab A1:
- *  - Prezzo fisso personalizzato: 19,90 €
- *  - Due modalità: Immagine Multicolore (max 4 colori AMS) oppure Taglio /
- *    Incisione da file SVG (in incavo stile Pokémon o rilievo stile Zelda).
+ *  - Stampa multicolore fino a 4 colori AMS: 19,90 €
+ *  - Taglio / incisione da file SVG (in incavo stile Pokémon o rilievo stile Zelda): 14,90 €
+ *  - La personalizzazione viene applicata sul lato vuoto (opposto alla scritta Game Boy).
  */
 
 export const RICHIEDE_TECNICA_SVG: OptionRequirement = {
@@ -28,7 +28,7 @@ export const plaBaseColors: PriceOptionValue[] = [
 
 export function buildCase3dPricing(): ProductPricing {
   return {
-    basePrice: 19.9,
+    basePrice: 0,
     baseLabel: 'Custodia 3D personalizzata',
     baseLabelI18n: {
       en: 'Custom 3D-printed case',
@@ -45,18 +45,18 @@ export function buildCase3dPricing(): ProductPricing {
           es: 'Técnica de Impresión (Bambu A1)',
           fr: 'Technique d’Impression (Bambu A1)',
         },
-        info: 'Con Bambu Lab A1 AMS puoi stampare grafiche fino a 4 colori sul coperchio, oppure caricare un file vettoriale .SVG da incidere in incavo o rilievo.',
+        info: 'La grafica viene applicata sul lato vuoto della custodia (opposto alla scritta). Con Bambu Lab A1 AMS puoi scegliere immagine fino a 4 colori (19,90 €) oppure taglio/incisione da file .SVG in incavo o rilievo (14,90 €).',
         infoI18n: {
-          en: 'With Bambu Lab A1 AMS you can print artwork with up to 4 filament colors on the lid, or upload an .SVG vector file for recessed or embossed engraving.',
-          es: 'Con Bambu Lab A1 AMS puedes imprimir diseños de hasta 4 colores en la tapa, o subir un archivo vectorial .SVG para grabar en bajorrelieve o relieve.',
-          fr: 'Avec Bambu Lab A1 AMS, imprimez jusqu’à 4 couleurs sur le couvercle, ou importez un fichier vectoriel .SVG pour une gravure en creux ou en relief.',
+          en: 'Artwork is printed on the blank side of the case (opposite the lettering). On Bambu Lab A1 AMS choose up to 4-color print (19.90 €) or recessed/embossed .SVG cut/engraving (14.90 €).',
+          es: 'El diseño se aplica en la cara lisa de la funda (opuesta al texto). Con Bambu Lab A1 AMS elige imagen hasta 4 colores (19,90 €) o grabado .SVG en bajorrelieve o relieve (14,90 €).',
+          fr: 'Le visuel est appliqué sur la face vierge (opposée au texte). Sur Bambu Lab A1 AMS, choisissez une impression 4 couleurs max (19,90 €) ou une gravure .SVG en creux ou en relief (14,90 €).',
         },
         options: [
           {
             id: 'multicolor-4',
             label: 'Immagine Multicolore (max 4 colori AMS)',
             icon: '🎨',
-            priceDelta: 0,
+            priceDelta: 19.9,
             labelI18n: {
               en: 'Multicolor Image (max 4 AMS colors)',
               es: 'Imagen Multicolor (máx. 4 colores AMS)',
@@ -67,7 +67,7 @@ export function buildCase3dPricing(): ProductPricing {
             id: 'incisione-svg',
             label: 'Incisione / Taglio da file SVG',
             icon: '✂️',
-            priceDelta: 0,
+            priceDelta: 14.9,
             labelI18n: {
               en: 'Engraving / Cut from SVG file',
               es: 'Grabado / Corte desde archivo SVG',
@@ -78,18 +78,18 @@ export function buildCase3dPricing(): ProductPricing {
       },
       {
         id: 'colore-pla-base',
-        title: 'Colore PLA Coperchio',
+        title: 'Colore PLA Lato Personalizzato',
         icon: '🎨',
         titleI18n: {
-          en: 'Lid PLA Filament Color',
-          es: 'Color PLA de la Tapa',
-          fr: 'Couleur PLA du Couvercle',
+          en: 'Custom Side PLA Filament Color',
+          es: 'Color PLA Cara Personalizada',
+          fr: 'Couleur PLA Face Personnalisée',
         },
-        helperText: 'Il colore scelto tinge in tempo reale la custodia nell’anteprima 2D/3D.',
+        helperText: 'Il colore scelto tinge in tempo reale il lato vuoto personalizzabile nell’anteprima 2D/3D.',
         helperTextI18n: {
-          en: 'The chosen filament color tints the 3D case live in the 2D/3D preview.',
-          es: 'El color elegido tiñe la funda en tiempo real en la vista previa 2D/3D.',
-          fr: 'La couleur choisie teinte le boîtier en temps réel dans l’aperçu 2D/3D.',
+          en: 'The chosen filament color tints the customizable blank side live in the 2D/3D preview.',
+          es: 'El color elegido tiñe la cara lisa personalizable en tiempo real en la vista 2D/3D.',
+          fr: 'La couleur choisie teinte en direct la face vierge personnalisable dans l’aperçu 2D/3D.',
         },
         options: plaBaseColors,
       },

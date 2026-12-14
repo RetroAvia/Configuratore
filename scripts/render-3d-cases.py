@@ -36,11 +36,12 @@ CASES = [
         "slug": "case-gba-sp",
         "path": r"D:\RetroAvia\Stampa 3d\Case Game Boy (1).3mf",
         "kind": "3mf",
-        # Cerniera in ALTO, ganci in BASSO (right-handed: u x v = +Z)
-        "u_ax": 1, "u_sign": 1.0,
-        "v_ax": 0, "v_sign": -1.0,
+        # Lato vuoto (POS), cerniera in ALTO, ganci in BASSO (right-handed: (-Y) x (+X) = +Z)
+        "u_ax": 1, "u_sign": -1.0,
+        "v_ax": 0, "v_sign": 1.0,
         "d_ax": 2, "d_sign": 1.0,
-        "hinge_cut_x": 7.4,
+        "hinge_center_x": 0.0,
+        "cut_min_x": -3.9,
         "px_per_mm": 13.5,
         "inset_mm": 2.4,
     },
@@ -48,12 +49,12 @@ CASES = [
         "slug": "case-gba-color",
         "path": r"D:\RetroAvia\Stampa 3d\Case Game Boy (2).3mf",
         "kind": "3mf",
-        # Verticale: profilo curvo GBC in ALTO (Y_min), cerniera a DESTRA (X=0), ganci a SINISTRA (X_min)
-        # Right-handed: (+X) x (+Y) = +Z
-        "u_ax": 0, "u_sign": 1.0,
-        "v_ax": 1, "v_sign": 1.0,
+        # Lato vuoto (POS), dritto in ALTO, profilo curvo GBC in BASSO, cerniera a DESTRA, ganci a SINISTRA (right-handed: (-X) x (-Y) = +Z)
+        "u_ax": 0, "u_sign": -1.0,
+        "v_ax": 1, "v_sign": -1.0,
         "d_ax": 2, "d_sign": 1.0,
-        "hinge_cut_x": 6.4,
+        "hinge_center_x": 0.0,
+        "cut_min_x": -3.9,
         "px_per_mm": 10.5,
         "inset_mm": 2.4,
     },
@@ -61,12 +62,12 @@ CASES = [
         "slug": "case-gba-advance",
         "path": r"D:\RetroAvia\Stampa 3d\Case Game Boy (3).3mf",
         "kind": "3mf",
-        # Orizzontale: cerniera lungo il lato lungo in ALTO, ganci in BASSO
-        # Right-handed: (-Z) x (-X) = +Y
-        "u_ax": 2, "u_sign": -1.0,
-        "v_ax": 0, "v_sign": -1.0,
+        # Lato vuoto (POS), orizzontale con cerniera in ALTO e profilo curvo/ganci in BASSO (right-handed: (+Z) x (+X) = +Y)
+        "u_ax": 2, "u_sign": 1.0,
+        "v_ax": 0, "v_sign": 1.0,
         "d_ax": 1, "d_sign": 1.0,
-        "hinge_cut_x": 6.2,
+        "hinge_center_x": 0.0,
+        "cut_min_x": -3.9,
         "px_per_mm": 10.2,
         "inset_mm": 2.5,
     },
@@ -74,12 +75,12 @@ CASES = [
         "slug": "case-gb-pocket",
         "path": r"D:\RetroAvia\Stampa 3d\GBA\GB_POCKET_v8.stl",
         "kind": "stl",
-        # Verticale: cerniera a SINISTRA (X=0), ganci a DESTRA (X_min), angolo tondo in BASSO A DESTRA!
-        # Right-handed: (-X) x (-Y) = +Z
+        # Lato vuoto (POS), dritto in ALTO, angolo tondo Pocket in BASSO A SINISTRA, cerniera a DESTRA, ganci a SINISTRA
         "u_ax": 0, "u_sign": -1.0,
         "v_ax": 1, "v_sign": -1.0,
         "d_ax": 2, "d_sign": 1.0,
-        "hinge_cut_x": 6.2,
+        "hinge_center_x": -6.9,
+        "cut_min_x": -10.8,
         "px_per_mm": 10.8,
         "inset_mm": 2.4,
     },
@@ -209,8 +210,11 @@ def largest_component(mask: np.ndarray) -> np.ndarray:
 
 def rasterize_case(spec: dict):
     verts_raw, tris_raw = load_mesh(spec)
-    lid_mask = np.all(verts_raw[tris_raw, 0] <= spec["hinge_cut_x"], axis=1)
-    tris = tris_raw[lid_mask]
+    full_depth_mm = round(float(verts_raw[:, spec["d_ax"]].max() - verts_raw[:, spec["d_ax"]].min()), 1)
+    d_raw = verts_raw[:, spec["d_ax"]] - float(verts_raw[:, spec["d_ax"]].min())
+    xc = spec["hinge_center_x"]
+    keep_v = (verts_raw[:, 0] >= xc + 2.5) | ((verts_raw[:, 0] >= spec["cut_min_x"]) & (d_raw >= 9.0))
+    tris = tris_raw[np.all(keep_v[tris_raw], axis=1)]
 
     u = verts_raw[:, spec["u_ax"]] * spec["u_sign"]
     v = verts_raw[:, spec["v_ax"]] * spec["v_sign"]
@@ -224,7 +228,7 @@ def rasterize_case(spec: dict):
 
     width_mm = round(u_max - u_min, 1)
     height_mm = round(v_max - v_min, 1)
-    depth_mm = round(d_max - d_min, 1)
+    depth_mm = full_depth_mm
 
     ss = 2
     ppm = spec["px_per_mm"]

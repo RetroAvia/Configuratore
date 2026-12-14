@@ -192,11 +192,13 @@ describe('calcolo del totale', () => {
     expect(computeTotal(pocketPricing, getDefaultSelections(pocketPricing))).toBe(80)
   })
 
-  it('Custodia 3D personalizzata ha prezzo fisso 19,90 € e stile SVG condizionato', () => {
+  it('Custodia 3D personalizzata costa 19,90 € in multicolore e 14,90 € con taglio SVG', () => {
     const casePricing = caseGbaSp.pricing!
-    expect(getStartingPrice(casePricing)).toBe(19.9)
+    expect(getStartingPrice(casePricing)).toBe(14.9)
     expect(getMaxPrice(casePricing)).toBe(19.9)
     const defaults = getDefaultSelections(casePricing)
+    expect(computeTotal(casePricing, defaults)).toBe(19.9)
+    expect(computeTotal(casePricing, { ...defaults, 'tecnica-stampa': 'incisione-svg' })).toBe(14.9)
     const svgGroup = casePricing.groups.find((g) => g.id === 'stile-svg')!
     expect(isGroupAvailable(svgGroup, defaults)).toBe(false)
     expect(isGroupAvailable(svgGroup, { ...defaults, 'tecnica-stampa': 'incisione-svg' })).toBe(true)
