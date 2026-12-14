@@ -25,15 +25,15 @@
     },
     {
       "source": "/products/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }]
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, s-maxage=31536000, must-revalidate" }]
     },
     {
       "source": "/gallery/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }]
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, s-maxage=31536000, must-revalidate" }]
     },
     {
       "source": "/(.*)\\.(webp|png|jpg|jpeg|svg|ico)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }]
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, s-maxage=31536000, must-revalidate" }]
     }
   ]
 }
