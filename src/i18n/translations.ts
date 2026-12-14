@@ -308,6 +308,20 @@ const it = {
   'pricingPanel.finishSteps': 'Completato ✓',
   'pricingPanel.summaryHeading': 'Le tue scelte:',
   'pricingPanel.addNotesToggle': 'Aggiungi note o richieste (opzionale)',
+
+  'bambu.badge': 'Bambu Lab A1 AMS',
+  'bambu.modeMulticolor': 'Multicolore (max 4)',
+  'bambu.modeSvg': 'Taglio / Incisione SVG',
+  'bambu.colorsLabel': 'Colori stampa:',
+  'bambu.paletteLabel': 'Palette AMS rilevata:',
+  'bambu.svgEffectLabel': 'Effetto SVG:',
+  'bambu.svgRecessed': 'Incavo',
+  'bambu.svgRaised': 'Rilievo',
+  'bambu.svgUploadBtn': 'Carica .SVG o grafica',
+  'bambu.svgPresetsTitle': 'Modelli SVG rapidi',
+  'bambu.svgHint': 'Carica un file vettoriale .SVG (o logo nitido) e scegli Incavo o Rilievo: il colore del coperchio si aggiorna dal vivo.',
+  'bambu.svgRememberAttach': 'Hai usato la modalità Taglio SVG: ricorda di allegare anche il file .SVG originale quando invii la richiesta!',
+  'bambu.dimsLabel': ((vars: Vars) => `Dimensioni custodia chiusa: ${vars.w} × ${vars.h} × ${vars.d} mm`) as Value,
 } satisfies Record<string, Value>
 
 type TranslationKey = keyof typeof it
@@ -605,6 +619,20 @@ const en: Record<TranslationKey, Value> = {
   'pricingPanel.finishSteps': 'All done ✓',
   'pricingPanel.summaryHeading': 'Your selections:',
   'pricingPanel.addNotesToggle': 'Add notes or details (optional)',
+
+  'bambu.badge': 'Bambu Lab A1 AMS',
+  'bambu.modeMulticolor': 'Multicolor (max 4)',
+  'bambu.modeSvg': 'SVG Cut / Engrave',
+  'bambu.colorsLabel': 'Print colors:',
+  'bambu.paletteLabel': 'Detected AMS palette:',
+  'bambu.svgEffectLabel': 'SVG effect:',
+  'bambu.svgRecessed': 'Recessed',
+  'bambu.svgRaised': 'Raised',
+  'bambu.svgUploadBtn': 'Upload .SVG or art',
+  'bambu.svgPresetsTitle': 'Quick SVG templates',
+  'bambu.svgHint': 'Upload an .SVG vector file (or crisp logo) and pick Recessed or Raised: the lid PLA color updates live.',
+  'bambu.svgRememberAttach': 'You chose SVG Cut mode: remember to attach the original .SVG file too when sending your request!',
+  'bambu.dimsLabel': (vars) => `Closed case size: ${vars.w} × ${vars.h} × ${vars.d} mm`,
 }
 
 const es: Record<TranslationKey, Value> = {
@@ -899,6 +927,20 @@ const es: Record<TranslationKey, Value> = {
   'pricingPanel.finishSteps': 'Completado ✓',
   'pricingPanel.summaryHeading': 'Tu selección:',
   'pricingPanel.addNotesToggle': 'Añadir notas o detalles (opcional)',
+
+  'bambu.badge': 'Bambu Lab A1 AMS',
+  'bambu.modeMulticolor': 'Multicolor (máx. 4)',
+  'bambu.modeSvg': 'Corte / Grabado SVG',
+  'bambu.colorsLabel': 'Colores impresión:',
+  'bambu.paletteLabel': 'Paleta AMS detectada:',
+  'bambu.svgEffectLabel': 'Efecto SVG:',
+  'bambu.svgRecessed': 'Bajorrelieve',
+  'bambu.svgRaised': 'Relieve',
+  'bambu.svgUploadBtn': 'Subir .SVG o diseño',
+  'bambu.svgPresetsTitle': 'Plantillas SVG rápidas',
+  'bambu.svgHint': 'Sube un archivo vectorial .SVG (o logo nítido) y elige Bajorrelieve o Relieve: el color PLA se actualiza al instante.',
+  'bambu.svgRememberAttach': 'Elegiste modo Corte SVG: recuerda adjuntar también el archivo .SVG original al enviar tu solicitud.',
+  'bambu.dimsLabel': (vars) => `Dimensiones cerrada: ${vars.w} × ${vars.h} × ${vars.d} mm`,
 }
 
 const fr: Record<TranslationKey, Value> = {
@@ -1193,6 +1235,20 @@ const fr: Record<TranslationKey, Value> = {
   'pricingPanel.finishSteps': 'Terminé ✓',
   'pricingPanel.summaryHeading': 'Vos choix :',
   'pricingPanel.addNotesToggle': 'Ajouter une note (facultatif)',
+
+  'bambu.badge': 'Bambu Lab A1 AMS',
+  'bambu.modeMulticolor': 'Multicouleur (max 4)',
+  'bambu.modeSvg': 'Découpe / Gravure SVG',
+  'bambu.colorsLabel': 'Couleurs d’impression :',
+  'bambu.paletteLabel': 'Palette AMS détectée :',
+  'bambu.svgEffectLabel': 'Effet SVG :',
+  'bambu.svgRecessed': 'Creux',
+  'bambu.svgRaised': 'Relief',
+  'bambu.svgUploadBtn': 'Importer .SVG ou visuel',
+  'bambu.svgPresetsTitle': 'Modèles SVG rapides',
+  'bambu.svgHint': 'Importez un fichier vectoriel .SVG (ou logo net) et choisissez Creux ou Relief : la couleur PLA s’actualise en direct.',
+  'bambu.svgRememberAttach': 'Mode Découpe SVG activé : pensez à joindre également le fichier .SVG d’origine lors de l’envoi !',
+  'bambu.dimsLabel': (vars) => `Dimensions fermée : ${vars.w} × ${vars.h} × ${vars.d} mm`,
 }
 
 const dictionaries: Record<Locale, Record<TranslationKey, Value>> = { it, en, es, fr }

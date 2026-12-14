@@ -13,7 +13,10 @@ import StickyTotalBar from '../components/configurator/StickyTotalBar'
 import { HelpCircle, Link2, Sparkles } from 'lucide-react'
 import GuidedTour, { TOUR_STORAGE_KEY } from '../components/configurator/GuidedTour'
 import type { ImageLayer, LayerAdjustments, TextLayerMeta } from '../types/layers'
+import { getLayerAdjustments, toCanvasFilter } from '../types/layers'
 import type { ClipShape } from '../types/product'
+import { quantizeImageElement, type BambuPaletteSwatch } from '../utils/bambuQuantize'
+import { renderEngravedSvg, type SvgCutEffect, type SvgCutPreset } from '../utils/svgCut'
 import { useHtmlImageStatus } from '../hooks/useHtmlImage'
 import { clampScale, normalizeRotation } from '../hooks/useImageTransform'
 import { MAX_LAYERS, useCollage } from '../hooks/useCollage'
@@ -58,6 +61,7 @@ interface RenderSources {
 interface RenderResult {
   layers: ImageLayer[]
   sources: RenderSources
+  variantKey: string
   blob: Blob
   /** True se il file è già stato scaricato sul dispositivo del cliente. */
   downloaded: boolean
@@ -207,15 +211,73 @@ export default function ConfiguratorPage() {
    * rotazione, e "Condividi", "Scarica di nuovo" e il biglietto preventivo
    * inviavano la versione vecchia senza che il cliente se ne accorgesse.
    */
+  const [bambuMaxColors, setBambuMaxColors] = useState(4)
+
+  const { selections, notes, contact, orderCode } = order
+  const total = pricing ? computeTotal(pricing, selections) : null
+
+  const isCase3d = Boolean(product?.allowSvgCut || product?.maxPrintColors || product?.supportsBaseTint)
+  const case3dMode: 'multicolor-4' | 'incisione-svg' =
+    selections['tecnica-stampa'] === 'incisione-svg' ? 'incisione-svg' : 'multicolor-4'
+  const svgEffect: SvgCutEffect = selections['stile-svg'] === 'rilievo' ? 'rilievo' : 'incavo'
+
+  const baseTintColor = useMemo(() => {
+    if (!pricing || !product?.supportsBaseTint) return null
+    const baseGroup = pricing.groups.find((g) => g.id === 'colore-pla-base')
+    const selectedOpt = baseGroup?.options.find((o) => o.id === selections['colore-pla-base'])
+    return selectedOpt?.color ?? baseGroup?.options[0]?.color ?? null
+  }, [pricing, product?.supportsBaseTint, selections])
+
+  const renderVariantKey = `${baseTintColor ?? ''}|${isCase3d ? case3dMode : ''}|${bambuMaxColors}|${svgEffect}`
+
+  const processedCase3d = useMemo(() => {
+    const sources: Record<string, string> = {}
+    const canvases: Record<string, HTMLCanvasElement> = {}
+    if (!isCase3d || layers.length === 0) {
+      return { sources, canvases, palette: [] as BambuPaletteSwatch[] }
+    }
+    if (case3dMode === 'multicolor-4') {
+      const merged = new Map<string, BambuPaletteSwatch>()
+      for (const layer of layers) {
+        const filterCss = toCanvasFilter(getLayerAdjustments(layer.adjustments))
+        const res = quantizeImageElement(layer.image.element, layer.image.key, bambuMaxColors, filterCss)
+        sources[layer.id] = res.dataUrl
+        canvases[layer.id] = res.canvas
+        for (const sw of res.palette) {
+          const existing = merged.get(sw.hex)
+          if (!existing || sw.pct > existing.pct) {
+            merged.set(sw.hex, sw)
+          }
+        }
+      }
+      const palette = Array.from(merged.values())
+        .sort((a, b) => b.pct - a.pct)
+        .slice(0, bambuMaxColors)
+      return { sources, canvases, palette }
+    }
+    const tint = baseTintColor ?? '#242529'
+    for (const layer of layers) {
+      const res = renderEngravedSvg(layer.image.element, layer.image.key, svgEffect, tint)
+      sources[layer.id] = res.dataUrl
+      canvases[layer.id] = res.canvas
+    }
+    return { sources, canvases, palette: [] as BambuPaletteSwatch[] }
+  }, [isCase3d, layers, case3dMode, bambuMaxColors, svgEffect, baseTintColor])
+
   const [lastRender, setLastRender] = useState<RenderResult | null>(null)
   const currentRender =
-    lastRender && lastRender.layers === layers && lastRender.sources === renderSources ? lastRender : null
+    lastRender &&
+    lastRender.layers === layers &&
+    lastRender.sources === renderSources &&
+    lastRender.variantKey === renderVariantKey
+      ? lastRender
+      : null
   /** Render in corso: due richieste ravvicinate per lo stesso collage aspettano lo stesso lavoro. */
-  const renderJobRef = useRef<{ layers: ImageLayer[]; sources: RenderSources; promise: Promise<Blob> } | null>(null)
+  const renderJobRef = useRef<{ layers: ImageLayer[]; sources: RenderSources; variantKey: string; promise: Promise<Blob> } | null>(null)
   /** Versione del collage di cui il render è già stato scaricato (un ref: due clic ravvicinati non scaricano due volte). */
   const downloadedLayersRef = useRef<ImageLayer[] | null>(null)
   /** File di stampa già pronto per il collage attuale (serve alla condivisione, che deve partire subito). */
-  const printFileRef = useRef<{ layers: ImageLayer[]; blob: Blob } | null>(null)
+  const printFileRef = useRef<{ layers: ImageLayer[]; variantKey: string; blob: Blob } | null>(null)
 
   // Azzeramento dello stato di pagina a ogni cambio di prodotto.
   useEffect(() => {
@@ -224,7 +286,8 @@ export default function ConfiguratorPage() {
     setPreviewOriginal(false)
     setRightsAccepted(false)
     setRequestSent(false)
-  }, [productKey])
+    setBambuMaxColors(product?.maxPrintColors ?? 4)
+  }, [productKey, product?.maxPrintColors])
 
   // Avviso prima di chiudere la pagina con un collage non ancora inviato:
   // le immagini non vengono salvate da nessuna parte e andrebbero perse.
@@ -271,9 +334,9 @@ export default function ConfiguratorPage() {
     for (const file of accepted) {
       const slot = collage.reserveSlot()
       if (!slot) break
-      loadImageFromFile(file)
-        .then(({ element, url, width, height }) => {
-          const added = slot.add({ key: url, element, width, height })
+      loadImageFromFile(file, { allowSvg: Boolean(product?.allowSvgCut) })
+        .then(({ element, url, width, height, isSvg }) => {
+          const added = slot.add({ key: url, element, width, height, isSvg })
           if (!added) return
           playUpload()
           trackEvent('image_uploaded', { product: modelSlug, category: categorySlug })
@@ -289,9 +352,9 @@ export default function ConfiguratorPage() {
 
   /** Sostituisce solo la FOTO di uno strato esistente, mantenendone posizione e rotazione. */
   const handleReplaceLayerFile = (id: string, file: File) => {
-    loadImageFromFile(file)
-      .then(({ element, url, width, height }) => {
-        if (!collage.replaceImage(id, { key: url, element, width, height })) return
+    loadImageFromFile(file, { allowSvg: Boolean(product?.allowSvgCut) })
+      .then(({ element, url, width, height, isSvg }) => {
+        if (!collage.replaceImage(id, { key: url, element, width, height, isSvg })) return
         setErrorMessage(null)
         playUpload()
       })
@@ -370,6 +433,29 @@ export default function ConfiguratorPage() {
       loadPresetImage(preset)
         .then((img) => {
           if (!slot.add(img)) return
+          playUpload()
+          trackEvent('image_uploaded', { product: modelSlug, category: categorySlug })
+        })
+        .catch(() => {
+          slot.cancel()
+          showError(t('configuratorPage.errorUnexpectedAdd'))
+        })
+    },
+    [collage, showError, t, modelSlug, categorySlug],
+  )
+
+  const handleLoadSvgPreset = useCallback(
+    (preset: SvgCutPreset) => {
+      const file = new File([preset.svg], `${preset.id}.svg`, { type: 'image/svg+xml' })
+      const slot = collage.reserveSlot()
+      if (!slot) {
+        showError(t('configuratorPage.errorMaxLayers', { max: MAX_LAYERS }))
+        return
+      }
+      setErrorMessage(null)
+      loadImageFromFile(file, { allowSvg: true })
+        .then(({ element, url, width, height, isSvg }) => {
+          if (!slot.add({ key: url, element, width, height, isSvg })) return
           playUpload()
           trackEvent('image_uploaded', { product: modelSlug, category: categorySlug })
         })
@@ -473,7 +559,7 @@ export default function ConfiguratorPage() {
       blob = currentRender.blob
     } else {
       const job = renderJobRef.current
-      if (job && job.layers === snapshot && job.sources === sources) {
+      if (job && job.layers === snapshot && job.sources === sources && job.variantKey === renderVariantKey) {
         blob = await job.promise
       } else {
         const promise = renderProductComposite({
@@ -481,13 +567,17 @@ export default function ConfiguratorPage() {
           baseImageEl,
           layers: snapshot.map((layer) => ({
             element: layer.image.element,
+            sourceCanvas: isCase3d ? processedCase3d.canvases[layer.id] : undefined,
+            drawWidth: layer.image.width,
+            drawHeight: layer.image.height,
             transform: layer.transform,
             adjustments: layer.adjustments,
           })),
           overlayImageEl,
           shadingImageEl,
+          baseTintColor,
         })
-        renderJobRef.current = { layers: snapshot, sources, promise }
+        renderJobRef.current = { layers: snapshot, sources, variantKey: renderVariantKey, promise }
         try {
           blob = await promise
         } finally {
@@ -501,7 +591,13 @@ export default function ConfiguratorPage() {
       downloadBlob(blob, product.exportFileName)
       downloadedLayersRef.current = snapshot
     }
-    setLastRender({ layers: snapshot, sources, blob, downloaded: downloadedLayersRef.current === snapshot })
+    setLastRender({
+      layers: snapshot,
+      sources,
+      variantKey: renderVariantKey,
+      blob,
+      downloaded: downloadedLayersRef.current === snapshot,
+    })
     return blob
   }
 
@@ -509,17 +605,21 @@ export default function ConfiguratorPage() {
   const ensurePrintFile = async (): Promise<Blob> => {
     if (!product) throw new Error('Prodotto non trovato.')
     const cached = printFileRef.current
-    if (cached && cached.layers === layers) return cached.blob
+    if (cached && cached.layers === layers && cached.variantKey === renderVariantKey) return cached.blob
     const snapshot = layers
     const blob = await renderPrintFile(
       product,
       snapshot.map((layer) => ({
         element: layer.image.element,
+        sourceCanvas:
+          isCase3d && case3dMode === 'multicolor-4' ? processedCase3d.canvases[layer.id] : undefined,
+        drawWidth: layer.image.width,
+        drawHeight: layer.image.height,
         transform: layer.transform,
         adjustments: layer.adjustments,
       })),
     )
-    printFileRef.current = { layers: snapshot, blob }
+    printFileRef.current = { layers: snapshot, variantKey: renderVariantKey, blob }
     return blob
   }
 
@@ -625,9 +725,6 @@ export default function ConfiguratorPage() {
 
   // ─── Riepilogo e link ─────────────────────────────────────────────────────
 
-  const { selections, notes, contact, orderCode } = order
-  const total = pricing ? computeTotal(pricing, selections) : null
-
   const shellFinish = useMemo(() => {
     if (!pricing) return null
     const modLevel = selections['livello-modifica']
@@ -663,12 +760,30 @@ export default function ConfiguratorPage() {
     () => (pricing ? buildOrderSummary(pricing, selections, locale) : null),
     [pricing, selections, locale],
   )
+  const effectiveSummaryNotes = useMemo(() => {
+    const parts = [notes.trim()]
+    if (isCase3d && layers.length > 0) {
+      if (case3dMode === 'multicolor-4' && processedCase3d.palette.length > 0) {
+        parts.push(
+          `Palette Bambu A1 (max ${bambuMaxColors} colori): ${processedCase3d.palette.map((s) => `${s.hex.toUpperCase()} ${s.pct}%`).join(', ')}`,
+        )
+      } else if (case3dMode === 'incisione-svg') {
+        parts.push(`Taglio/Incisione SVG (${svgEffect === 'rilievo' ? 'Rilievo' : 'Incavo'}) — file .SVG originale da allegare`)
+      }
+    }
+    return parts.filter(Boolean).join('\n')
+  }, [notes, isCase3d, layers.length, case3dMode, processedCase3d.palette, bambuMaxColors, svgEffect])
+
   const orderSummaryText = useMemo(
     () =>
       pricing
-        ? formatOrderSummaryText(pricing, selections, notes, { orderCode, configUrl: configUrl ?? undefined, contact })
+        ? formatOrderSummaryText(pricing, selections, effectiveSummaryNotes, {
+            orderCode,
+            configUrl: configUrl ?? undefined,
+            contact,
+          })
         : null,
-    [pricing, selections, notes, orderCode, configUrl, contact],
+    [pricing, selections, effectiveSummaryNotes, orderCode, configUrl, contact],
   )
 
   if (!category || !product) {
@@ -783,7 +898,7 @@ export default function ConfiguratorPage() {
       <input
         ref={addFileInputRef}
         type="file"
-        accept="image/png,image/jpeg,image/webp"
+        accept={product.allowSvgCut ? 'image/png,image/jpeg,image/webp,image/svg+xml,.svg' : 'image/png,image/jpeg,image/webp'}
         multiple
         onChange={handleAddFileInputChange}
         className="hidden"
@@ -791,7 +906,7 @@ export default function ConfiguratorPage() {
       <input
         ref={replaceFileInputRef}
         type="file"
-        accept="image/png,image/jpeg,image/webp"
+        accept={product.allowSvgCut ? 'image/png,image/jpeg,image/webp,image/svg+xml,.svg' : 'image/png,image/jpeg,image/webp'}
         onChange={handleReplaceFileInputChange}
         className="hidden"
       />
@@ -902,6 +1017,9 @@ export default function ConfiguratorPage() {
             onRequestUpload={openAddFilePicker}
             previewOriginal={previewOriginal}
             shellFinish={shellFinish}
+            baseTintColor={baseTintColor}
+            processedLayerSources={isCase3d ? processedCase3d.sources : undefined}
+            skipLayerCssFilter={isCase3d}
           />
         </div>
 
@@ -938,6 +1056,21 @@ export default function ConfiguratorPage() {
             previewOriginal={previewOriginal}
             onTogglePreviewOriginal={() => setPreviewOriginal((current) => !current)}
             maxLayers={MAX_LAYERS}
+            case3dControls={
+              isCase3d
+                ? {
+                    mode: case3dMode,
+                    onModeChange: (mode) => order.selectOption('tecnica-stampa', mode),
+                    maxColors: bambuMaxColors,
+                    onMaxColorsChange: setBambuMaxColors,
+                    palette: processedCase3d.palette,
+                    svgEffect,
+                    onSvgEffectChange: (fx) => order.selectOption('stile-svg', fx),
+                    onLoadSvgPreset: handleLoadSvgPreset,
+                    caseDimensionsMm: product.caseDimensionsMm,
+                  }
+                : undefined
+            }
           />
         </div>
       </div>
@@ -995,6 +1128,7 @@ export default function ConfiguratorPage() {
             canShareRender={canShareRender}
             onShareRender={handleShareRender}
             isSharing={isSharing}
+            svgAttachReminder={isCase3d && case3dMode === 'incisione-svg' && layers.length > 0}
             onBeforeSend={handleBeforeSend}
           />
         </div>

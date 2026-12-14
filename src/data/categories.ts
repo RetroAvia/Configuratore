@@ -32,6 +32,18 @@ export const categories: CategoryConfig[] = [
       fr: 'Offrez un nouveau look à vos consoles portables préférées.',
     },
   },
+  {
+    slug: 'custodie-3d',
+    name: 'Custodie 3D',
+    description: 'Custodie rigide stampate su Bambu A1: grafica fino a 4 colori o taglio/incisione da file SVG.',
+    icon: '📦',
+    nameI18n: { en: '3D Cases', es: 'Fundas 3D', fr: 'Étuis 3D' },
+    descriptionI18n: {
+      en: '3D-printed hard cases on Bambu A1: up to 4-color artwork or SVG engraving/cut.',
+      es: 'Fundas rígidas impresas en 3D en Bambu A1: diseño hasta 4 colores o grabado SVG.',
+      fr: 'Étuis rigides imprimés en 3D sur Bambu A1 : visuel 4 couleurs max ou gravure SVG.',
+    },
+  },
 ]
 
 export function getCategory(slug: string): CategoryConfig | undefined {

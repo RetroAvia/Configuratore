@@ -7,6 +7,8 @@ export interface LoadedUserImage {
   element: HTMLImageElement
   width: number
   height: number
+  /** True se lo strato proviene da un file vettoriale `.svg` (usato per taglio/incisione 3D). */
+  isSvg?: boolean
 }
 
 /** Regolazioni visive non distruttive applicate allo strato (anteprima + render + file di stampa). */

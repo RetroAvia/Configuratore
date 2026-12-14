@@ -248,6 +248,18 @@ export interface ProductConfig {
   /** Nome del file suggerito per il download del risultato finale (es. "casio-f91w-personalizzato.png"). */
   exportFileName: string
   /**
+   * Numero massimo di colori gestiti per la stampa (es. 4 per Bambu Lab A1 AMS
+   * sulle custodie 3D). Se impostato, il canvas quantizza automaticamente la
+   * grafica caricata entro questo limite e mostra la palette rilevata.
+   */
+  maxPrintColors?: number
+  /** True se il prodotto supporta file `.svg` per taglio/incisione 3D sul coperchio. */
+  allowSvgCut?: boolean
+  /** True se il colore selezionato (es. filamento PLA) tinge dinamicamente `baseImage`. */
+  supportsBaseTint?: boolean
+  /** Dimensioni reali della custodia chiusa in millimetri (solo informativo). */
+  caseDimensionsMm?: { width: number; height: number; depth: number }
+  /**
    * Configurazione opzionale del pannello "Opzioni e Prezzo". Se omessa, il
    * configuratore non mostra alcun calcolo prezzo per questo prodotto.
    */

@@ -10,6 +10,11 @@ import { casioA158w } from './casio-a158w'
 import { gbaSp } from './gba-sp'
 import { gbaColor } from './gba-color'
 import { gbaAdvance } from './gba-advance'
+import { gbPocket } from './gb-pocket'
+import { caseGbaSp } from './case-gba-sp'
+import { caseGbaColor } from './case-gba-color'
+import { caseGbaAdvance } from './case-gba-advance'
+import { caseGbPocket } from './case-gb-pocket'
 
 /**
  * Elenco di tutti i prodotti configurabili disponibili nel sito.
@@ -36,6 +41,11 @@ export const allProducts: ProductConfig[] = [
   gbaSp,
   gbaColor,
   gbaAdvance,
+  gbPocket,
+  caseGbaSp,
+  caseGbaColor,
+  caseGbaAdvance,
+  caseGbPocket,
 ]
 
 export function getProductsByCategory(categorySlug: string): ProductConfig[] {

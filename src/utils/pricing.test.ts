@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { gbaSp } from '../data/products/gba-sp'
 import { casioF91w } from '../data/products/casio-f91w'
 import { gbaColor } from '../data/products/gba-color'
+import { gbPocket } from '../data/products/gb-pocket'
+import { caseGbaSp } from '../data/products/case-gba-sp'
 import {
   buildOrderSummary,
   compactSelections,
@@ -102,6 +104,29 @@ describe('regole di compatibilità', () => {
     expect(described?.groupTitle).toBe('Livello di Modifica')
     expect(described?.optionLabels).toEqual(['Con scocca semplice', 'Con scocca personalizzata'])
   })
+
+  it('con "Solo scocca personalizzata" (45 €) permette colore scocca/pellicola/box 3D ma blocca mod interne e sconto console', () => {
+    const selections = resolveSelections(pricing, {
+      ...getDefaultSelections(pricing),
+      'livello-modifica': 'solo-scocca-personalizzata',
+      etichetta: 'personalizzata-normale',
+      'box-3d': 'si',
+      display: 'ips-v3',
+      audio: 'nuovo',
+      'kit-led': 'si',
+      batteria: '950mah',
+      'gameboy-fornito': 'si',
+      'colore-scocca': 'clear-blue',
+    })
+    expect(selections.display).toBe('originale')
+    expect(selections.audio).toBe('originale')
+    expect(selections['kit-led']).toBe('no')
+    expect(selections.batteria).toBe('originale')
+    expect(selections['gameboy-fornito']).toBe('no')
+    expect(selections['colore-scocca']).toBe('clear-blue')
+    // 45 (solo scocca) + 5 (pellicola) + 12 (custodia 3D) = 62 €
+    expect(computeTotal(pricing, selections)).toBe(62)
+  })
 })
 
 describe('calcolo del totale', () => {
@@ -151,10 +176,30 @@ describe('calcolo del totale', () => {
   })
 
   it('prezzo di partenza e prezzo massimo', () => {
-    expect(getStartingPrice(pricing)).toBe(80)
+    // La voce minima non negativa di Livello di Modifica ora è "Solo scocca personalizzata" (45 €).
+    expect(getStartingPrice(pricing)).toBe(45)
     expect(getMaxPrice(pricing)).toBe(267)
     expect(getStartingPrice(watchPricing)).toBe(39.9)
     expect(getMaxPrice(watchPricing)).toBe(49.9)
+  })
+
+  it('Game Boy Pocket condivide gli stessi prezzi base e mod del Game Boy Color', () => {
+    const pocketPricing = gbPocket.pricing!
+    const colorPricing = gbaColor.pricing!
+    expect(getStartingPrice(pocketPricing)).toBe(getStartingPrice(colorPricing))
+    // Pocket ha 6 colori scocca inclusi (+0 €), Color ha varianti +3 €
+    expect(getMaxPrice(pocketPricing)).toBe(291.9)
+    expect(computeTotal(pocketPricing, getDefaultSelections(pocketPricing))).toBe(80)
+  })
+
+  it('Custodia 3D personalizzata ha prezzo fisso 19,90 € e stile SVG condizionato', () => {
+    const casePricing = caseGbaSp.pricing!
+    expect(getStartingPrice(casePricing)).toBe(19.9)
+    expect(getMaxPrice(casePricing)).toBe(19.9)
+    const defaults = getDefaultSelections(casePricing)
+    const svgGroup = casePricing.groups.find((g) => g.id === 'stile-svg')!
+    expect(isGroupAvailable(svgGroup, defaults)).toBe(false)
+    expect(isGroupAvailable(svgGroup, { ...defaults, 'tecnica-stampa': 'incisione-svg' })).toBe(true)
   })
 
   it('calcola correttamente i 3 livelli box del Casio F-91W (nessuno, carta, 3D)', () => {
@@ -164,10 +209,10 @@ describe('calcolo del totale', () => {
   })
 
   it('il prezzo di partenza ignora gli sconti condizionati', () => {
-    // Altrimenti ogni card mostrerebbe "da 30 €" grazie allo sconto di chi
+    // Altrimenti ogni card mostrerebbe un valore più basso grazie allo sconto di chi
     // fornisce il proprio Game Boy, che non è la condizione normale.
     expect(getStartingPrice(pricing)).toBeGreaterThan(0)
-    expect(getStartingPrice(pricing)).toBe(80)
+    expect(getStartingPrice(pricing)).toBe(45)
   })
 })
 

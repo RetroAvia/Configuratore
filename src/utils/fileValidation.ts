@@ -3,8 +3,12 @@
  * browser, il file non viene mai inviato altrove.
  */
 
+import { sanitizeSvgText } from './svgCut'
+
 /** Formati accettati senza riserve. */
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif']
+const SVG_TYPE = 'image/svg+xml'
+const SVG_EXTENSION = /\.svg$/i
 
 /**
  * Formati delle foto di iPhone. Safari (Mac e iPhone) li sa decodificare,
@@ -54,14 +58,24 @@ function isHeic(file: File): boolean {
   return HEIC_TYPES.includes(file.type) || HEIC_EXTENSION.test(file.name)
 }
 
+export function isSvgFile(file: File): boolean {
+  return file.type === SVG_TYPE || SVG_EXTENSION.test(file.name)
+}
+
+export interface LoadImageOptions {
+  allowSvg?: boolean
+}
+
 /** Verifica che il file sia un'immagine di un formato/dimensione supportati, lanciando un errore descrittivo altrimenti. */
-export function assertValidImageFile(file: File): void {
-  const knownType = ACCEPTED_TYPES.includes(file.type) || isHeic(file)
+export function assertValidImageFile(file: File, options: LoadImageOptions = {}): void {
+  const knownType = ACCEPTED_TYPES.includes(file.type) || isHeic(file) || (Boolean(options.allowSvg) && isSvgFile(file))
   const untypedImage = file.type === '' && IMAGE_EXTENSION.test(file.name)
   if (!knownType && !untypedImage) {
     throw new ImageLoadError(
       'unsupported-type',
-      `Formato non supportato${file.type ? ` (${file.type})` : ''}. Usa un'immagine JPG, PNG o WEBP.`,
+      options.allowSvg
+        ? `Formato non supportato${file.type ? ` (${file.type})` : ''}. Usa JPG, PNG, WEBP o SVG.`
+        : `Formato non supportato${file.type ? ` (${file.type})` : ''}. Usa un'immagine JPG, PNG o WEBP.`,
       { fileType: file.type },
     )
   }
@@ -80,6 +94,7 @@ export interface LoadedFileImage {
   url: string
   width: number
   height: number
+  isSvg?: boolean
 }
 
 function decodeImage(url: string): Promise<HTMLImageElement> {
@@ -147,8 +162,36 @@ async function downscale(img: HTMLImageElement, file: File): Promise<LoadedFileI
  * Gli errori arrivano sempre come rifiuto della Promise (mai come eccezione
  * sincrona), così i `.catch(...)` di chi chiama li intercettano tutti.
  */
-export async function loadImageFromFile(file: File): Promise<LoadedFileImage> {
-  assertValidImageFile(file)
+export async function loadImageFromFile(file: File, options: LoadImageOptions = {}): Promise<LoadedFileImage> {
+  assertValidImageFile(file, options)
+
+  if (options.allowSvg && isSvgFile(file)) {
+    let cleanSvg: string
+    try {
+      const raw = await file.text()
+      cleanSvg = sanitizeSvgText(raw)
+    } catch {
+      throw new ImageLoadError(
+        'decode-error',
+        "Impossibile leggere questo file SVG: verifica che sia un SVG valido.",
+      )
+    }
+    const svgBlob = new Blob([cleanSvg], { type: SVG_TYPE })
+    const url = URL.createObjectURL(svgBlob)
+    try {
+      const element = await decodeImage(url)
+      return {
+        element,
+        url,
+        width: element.naturalWidth || 1000,
+        height: element.naturalHeight || 1000,
+        isSvg: true,
+      }
+    } catch {
+      URL.revokeObjectURL(url)
+      throw new ImageLoadError('decode-error', 'Impossibile renderizzare questo file SVG.')
+    }
+  }
 
   const url = URL.createObjectURL(file)
   let element: HTMLImageElement

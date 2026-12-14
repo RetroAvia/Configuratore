@@ -20,6 +20,7 @@ import {
 } from '../../utils/clipShapes'
 import UploadPrompt from './UploadPrompt'
 import { playSnap } from '../../utils/sound'
+import { renderTintedBaseCanvas } from '../../utils/exportImage'
 import { useLanguage } from '../../i18n/useLanguage'
 import { Box, Check, Eye, Maximize2, SunMedium, ZoomIn } from 'lucide-react'
 
@@ -46,6 +47,12 @@ interface ConfiguratorCanvasProps {
   previewOriginal: boolean
   /** Finitura scocca selezionata sulle console (badge informativo + leggero bagliore perimetrale). */
   shellFinish?: { label: string; color: string; translucent?: boolean } | null
+  /** Colore filamento PLA selezionato (per tingere `baseImage` sulle custodie 3D). */
+  baseTintColor?: string | null
+  /** URL elaborati per ciascuno strato (es. quantizzati <=4 colori Bambu A1 o incisione SVG). */
+  processedLayerSources?: Record<string, string>
+  /** Se true, i filtri colore dello strato sono già applicati nell'immagine elaborata. */
+  skipLayerCssFilter?: boolean
 }
 
 const SNAP_THRESHOLD = 14 // px nativi
@@ -98,6 +105,9 @@ interface CollageLayerViewProps {
   nativeH: number
   /** Mappa delle ombre della scocca (`ProductConfig.shadingImage`), se il prodotto ne ha una. */
   shadingSrc: string | null
+  /** Eventuale sorgente elaborata (Bambu 4-colori / taglio SVG). */
+  overrideSrc?: string | null
+  skipCssFilter?: boolean
 }
 
 /**
@@ -117,12 +127,15 @@ const CollageLayerView = memo(function CollageLayerView({
   nativeW,
   nativeH,
   shadingSrc,
+  overrideSrc,
+  skipCssFilter = false,
 }: CollageLayerViewProps) {
   const { image, transform, adjustments } = layer
   const adj = getLayerAdjustments(adjustments)
   const fx = adj.flipX ? -1 : 1
   const fy = adj.flipY ? -1 : 1
-  const filterCss = toCanvasFilter(adj)
+  const filterCss = skipCssFilter ? 'none' : toCanvasFilter(adj)
+  const activeSrc = overrideSrc || image.element.src
   const box: CSSProperties = {
     left: `${(transform.x / nativeW) * 100}%`,
     top: `${(transform.y / nativeH) * 100}%`,
@@ -136,7 +149,7 @@ const CollageLayerView = memo(function CollageLayerView({
   if (!shadingSrc) {
     return (
       <img
-        src={image.element.src}
+        src={activeSrc}
         alt={alt}
         draggable={false}
         className="absolute"
@@ -145,7 +158,7 @@ const CollageLayerView = memo(function CollageLayerView({
     )
   }
 
-  const mask = `url("${image.element.src}")`
+  const mask = `url("${activeSrc}")`
   // Punto del prodotto p → punto dello strato u = c + F⁻¹·S⁻¹·R(−θ)·(p − T),
   // con F⁻¹ = F (±1). Così le ombre restano sempre dritte nel sistema del
   // prodotto mentre la grafica e la sua maschera possono specchiarsi liberamente.
@@ -171,7 +184,7 @@ const CollageLayerView = memo(function CollageLayerView({
       }}
     >
       <img
-        src={image.element.src}
+        src={activeSrc}
         alt={alt}
         draggable={false}
         className="absolute inset-0 h-full w-full"
@@ -215,6 +228,9 @@ function ConfiguratorCanvas({
   onRequestUpload,
   previewOriginal,
   shellFinish,
+  baseTintColor,
+  processedLayerSources,
+  skipLayerCssFilter = false,
 }: ConfiguratorCanvasProps) {
   const { t } = useLanguage()
   const clipId = useId()
@@ -244,6 +260,18 @@ function ConfiguratorCanvas({
   const rotateStartRef = useRef<{ angle: number; rotation: number } | null>(null)
 
   const { width: nativeW, height: nativeH } = product.canvas
+
+  // Se il prodotto supporta la tinta PLA dinamica (custodie 3D), genera la base tinta una volta sola per colore
+  const tintedBaseSrc = useMemo(() => {
+    if (!baseImageEl || !product.supportsBaseTint || !baseTintColor) return null
+    try {
+      const c = renderTintedBaseCanvas(baseImageEl, Math.min(900, nativeW), Math.round((Math.min(900, nativeW) * nativeH) / nativeW), baseTintColor)
+      return c.toDataURL('image/png')
+    } catch {
+      return null
+    }
+  }, [baseImageEl, product.supportsBaseTint, baseTintColor, nativeW, nativeH])
+  const effectiveBaseSrc = tintedBaseSrc ?? baseImageEl?.src ?? ''
 
   // ─── Inquadratura ─────────────────────────────────────────────────────────
   // Per gli orologi l'area da personalizzare è una piccola parte della foto
@@ -644,7 +672,7 @@ function ConfiguratorCanvas({
           {/* 1. Foto del prodotto */}
           {baseImageEl ? (
             <img
-              src={baseImageEl.src}
+              src={effectiveBaseSrc}
               alt=""
               aria-hidden="true"
               draggable={false}
@@ -691,6 +719,8 @@ function ConfiguratorCanvas({
                   nativeW={nativeW}
                   nativeH={nativeH}
                   shadingSrc={shadingImageEl?.src ?? null}
+                  overrideSrc={processedLayerSources?.[layer.id] ?? null}
+                  skipCssFilter={skipLayerCssFilter}
                 />
               ))
             ) : previewOriginal ? null : (
@@ -704,7 +734,7 @@ function ConfiguratorCanvas({
             holeClipPaths.map((holeClip, i) => (
               <img
                 key={i}
-                src={baseImageEl.src}
+                src={effectiveBaseSrc}
                 alt=""
                 aria-hidden="true"
                 draggable={false}

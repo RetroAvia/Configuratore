@@ -6,6 +6,11 @@ import { clipSimpleShape2D } from './clipShapes'
 
 export interface CompositeLayer {
   element: HTMLImageElement
+  /** Sorgente canvas alternativa pre-elaborata (es. quantizzata <=4 colori o incisione SVG). */
+  sourceCanvas?: HTMLCanvasElement
+  /** Dimensioni logiche del layer nel sistema dello stage (se diverse dalla sorgente elaborata). */
+  drawWidth?: number
+  drawHeight?: number
   transform: ImageTransform
   adjustments?: LayerAdjustments
 }
@@ -18,6 +23,29 @@ interface RenderCompositeParams {
   overlayImageEl?: HTMLImageElement | null
   /** Mappa delle ombre della scocca (vedi `ProductConfig.shadingImage`). */
   shadingImageEl?: HTMLImageElement | null
+  /** Colore esadecimale del filamento PLA da applicare su `baseImageEl` (custodie 3D). */
+  baseTintColor?: string | null
+}
+
+/**
+ * Crea una versione tinta di `baseImageEl` mantenendo ombre, rilievi PEI e
+ * trasparenza esterna (usato dalle custodie 3D per mostrare dal vivo il PLA scelto).
+ */
+export function renderTintedBaseCanvas(
+  baseImageEl: HTMLImageElement,
+  width: number,
+  height: number,
+  hexColor: string,
+): HTMLCanvasElement {
+  const { canvas, ctx } = createCanvas(width, height)
+  ctx.drawImage(baseImageEl, 0, 0, width, height)
+  ctx.globalCompositeOperation = 'multiply'
+  ctx.fillStyle = hexColor
+  ctx.fillRect(0, 0, width, height)
+  ctx.globalCompositeOperation = 'destination-in'
+  ctx.drawImage(baseImageEl, 0, 0, width, height)
+  ctx.globalCompositeOperation = 'source-over'
+  return canvas
 }
 
 function createCanvas(width: number, height: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
@@ -32,12 +60,16 @@ function createCanvas(width: number, height: number): { canvas: HTMLCanvasElemen
 function drawLayers(ctx: CanvasRenderingContext2D, layers: CompositeLayer[]) {
   for (const layer of layers) {
     const adj = getLayerAdjustments(layer.adjustments)
+    const source: CanvasImageSource = layer.sourceCanvas ?? layer.element
+    const w = layer.drawWidth ?? layer.element.naturalWidth
+    const h = layer.drawHeight ?? layer.element.naturalHeight
     ctx.save()
     ctx.translate(layer.transform.x, layer.transform.y)
     ctx.rotate((layer.transform.rotation * Math.PI) / 180)
     ctx.scale(layer.transform.scale * (adj.flipX ? -1 : 1), layer.transform.scale * (adj.flipY ? -1 : 1))
-    ctx.filter = toCanvasFilter(adj)
-    ctx.drawImage(layer.element, -layer.element.naturalWidth / 2, -layer.element.naturalHeight / 2)
+    // Se la sorgente è già stata pre-elaborata in canvas (es. quantizzazione 4 colori), i filtri sono già inclusi
+    ctx.filter = layer.sourceCanvas ? 'none' : toCanvasFilter(adj)
+    ctx.drawImage(source, -w / 2, -h / 2, w, h)
     ctx.filter = 'none'
     ctx.restore()
   }
@@ -116,12 +148,18 @@ export async function renderProductComposite({
   layers,
   overlayImageEl,
   shadingImageEl,
+  baseTintColor,
 }: RenderCompositeParams): Promise<Blob> {
   const { width, height } = product.canvas
   const { canvas, ctx } = createCanvas(width, height)
 
-  // 1. Foto del prodotto.
-  ctx.drawImage(baseImageEl, 0, 0, width, height)
+  const baseSource: CanvasImageSource =
+    baseTintColor && product.supportsBaseTint
+      ? renderTintedBaseCanvas(baseImageEl, width, height, baseTintColor)
+      : baseImageEl
+
+  // 1. Foto del prodotto (eventualmente tinta col PLA scelto).
+  ctx.drawImage(baseSource, 0, 0, width, height)
 
   // 2. Collage del cliente con le ombre della scocca.
   const outerShape = product.clipArea.type === 'compound' ? product.clipArea.outer : product.clipArea
@@ -132,7 +170,7 @@ export async function renderProductComposite({
     for (const hole of product.clipArea.holes) {
       ctx.save()
       clipSimpleShape2D(ctx, hole)
-      ctx.drawImage(baseImageEl, 0, 0, width, height)
+      ctx.drawImage(baseSource, 0, 0, width, height)
       ctx.restore()
     }
   }

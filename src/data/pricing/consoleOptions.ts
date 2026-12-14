@@ -33,7 +33,19 @@ import type { OptionRequirement, PriceOptionGroup, PriceOptionValue } from '../.
  */
 export const RICHIEDE_SCOCCA_NUOVA: OptionRequirement = {
   groupId: 'livello-modifica',
+  optionIds: ['scocca-semplice', 'scocca-personalizzata', 'solo-scocca-personalizzata'],
+}
+
+/** Richiede una console completa (non solo scocca): esclude le lavorazioni interne su `solo-scocca-personalizzata`. */
+export const RICHIEDE_CONSOLE_CON_SCOCCA: OptionRequirement = {
+  groupId: 'livello-modifica',
   optionIds: ['scocca-semplice', 'scocca-personalizzata'],
+}
+
+/** Richiede che venga fornita una console (esclude lo sconto -50 € quando si acquista solo la scocca). */
+export const RICHIEDE_CONSOLE_COMPLETA: OptionRequirement = {
+  groupId: 'livello-modifica',
+  optionIds: ['solo-gameboy', 'scocca-semplice', 'scocca-personalizzata'],
 }
 
 export const livelloDiModificaGroup: PriceOptionGroup = {
@@ -67,14 +79,25 @@ export const livelloDiModificaGroup: PriceOptionGroup = {
       priceDelta: 120,
       labelI18n: { en: 'With custom shell', es: 'Con carcasa personalizada', fr: 'Avec coque personnalisée' },
     },
+    {
+      id: 'solo-scocca-personalizzata',
+      label: 'Solo scocca personalizzata (senza console)',
+      icon: '🖌️',
+      priceDelta: 45,
+      labelI18n: {
+        en: 'Custom shell only (no console)',
+        es: 'Solo carcasa personalizada (sin consola)',
+        fr: 'Coque personnalisée seule (sans console)',
+      },
+    },
   ],
 }
 
 export const etichettaGroup: PriceOptionGroup = {
   id: 'etichetta',
-  title: 'Etichetta',
+  title: 'Etichetta / Pellicola',
   icon: '🏷️',
-  titleI18n: { en: 'Label', es: 'Etiqueta', fr: 'Étiquette' },
+  titleI18n: { en: 'Label / Custom Film', es: 'Etiqueta / Película', fr: 'Étiquette / Film' },
   options: [
     {
       id: 'nintendo-originale',
@@ -85,17 +108,21 @@ export const etichettaGroup: PriceOptionGroup = {
     },
     {
       id: 'personalizzata-normale',
-      label: 'Personalizzata normale',
+      label: 'Pellicola personalizzata normale',
       icon: '🎨',
       priceDelta: 5,
-      labelI18n: { en: 'Custom, standard', es: 'Personalizada normal', fr: 'Personnalisée standard' },
+      labelI18n: { en: 'Custom film, standard', es: 'Película personalizada normal', fr: 'Film personnalisé standard' },
     },
     {
       id: 'personalizzata-olografica',
-      label: 'Personalizzata olografica',
+      label: 'Pellicola personalizzata olografica',
       icon: '✨',
       priceDelta: 5,
-      labelI18n: { en: 'Custom, holographic', es: 'Personalizada holográfica', fr: 'Personnalisée holographique' },
+      labelI18n: {
+        en: 'Custom film, holographic',
+        es: 'Película personalizada holográfica',
+        fr: 'Film personnalisé holographique',
+      },
     },
   ],
 }
@@ -119,8 +146,8 @@ export const audioGroup: PriceOptionGroup = {
       icon: '🎵',
       priceDelta: 10,
       labelI18n: { en: 'New', es: 'Nuevo', fr: 'Neuf' },
-      // Sostituire l'altoparlante richiede di aprire la console.
-      requires: [RICHIEDE_SCOCCA_NUOVA],
+      // Sostituire l'altoparlante richiede di aprire una console completa.
+      requires: [RICHIEDE_CONSOLE_CON_SCOCCA],
     },
   ],
 }
@@ -151,7 +178,7 @@ export const displayGroup: PriceOptionGroup = {
       priceDelta: 60,
       labelI18n: { en: 'IPS V3', es: 'IPS V3', fr: 'IPS V3' },
       // Il pannello va sostituito all'interno della console.
-      requires: [RICHIEDE_SCOCCA_NUOVA],
+      requires: [RICHIEDE_CONSOLE_CON_SCOCCA],
     },
   ],
 }
@@ -175,22 +202,22 @@ export const kitLedGroup: PriceOptionGroup = {
       icon: '✨',
       priceDelta: 35,
       labelI18n: { en: 'Yes', es: 'Sí', fr: 'Oui' },
-      // I LED vanno integrati dentro la scocca.
-      requires: [RICHIEDE_SCOCCA_NUOVA],
+      // I LED vanno integrati dentro la console.
+      requires: [RICHIEDE_CONSOLE_CON_SCOCCA],
     },
   ],
 }
 
 export const boxPersonalizzatoGroup: PriceOptionGroup = {
   id: 'box-3d',
-  title: 'Box 3D Personalizzato',
+  title: 'Custodia / Box 3D Personalizzato',
   icon: '📦',
-  titleI18n: { en: 'Custom 3D Box', es: 'Caja 3D Personalizada', fr: 'Boîte 3D Personnalisée' },
-  info: 'Scatola stampata in 3D e personalizzata con la tua grafica: pensata per la spedizione o come confezione regalo.',
+  titleI18n: { en: 'Custom 3D Case / Box', es: 'Funda / Caja 3D Personalizada', fr: 'Étui / Boîte 3D Personnalisée' },
+  info: 'Custodia o box rigido stampato in 3D e personalizzato: protegge la console o la scocca e fa anche da confezione da collezione.',
   infoI18n: {
-    en: 'A 3D-printed box customized with your artwork: ideal for shipping or as a gift package.',
-    es: 'Caja impresa en 3D y personalizada con tu diseño: pensada para el envío o como caja de regalo.',
-    fr: 'Boîte imprimée en 3D et personnalisée avec votre visuel : idéale pour l’expédition ou comme coffret cadeau.',
+    en: 'A 3D-printed protective case or box with custom styling: ideal for storage, shipping or as a collector gift box.',
+    es: 'Funda o caja rígida impresa en 3D y personalizada: protege la consola o carcasa y sirve como caja de regalo.',
+    fr: 'Étui ou boîte rigide imprimée en 3D et personnalisée : protège la console ou coque et sert de coffret cadeau.',
   },
   options: [
     { id: 'no', label: 'No', icon: '📦', priceDelta: 0, labelI18n: { en: 'No', es: 'No', fr: 'Non' } },
@@ -231,6 +258,8 @@ export const gameBoyFornitoGroup: PriceOptionGroup = {
     es: 'Si nos envías tu propia Game Boy para modificar, no tendremos que conseguirte una: aplicamos un descuento.',
     fr: 'Si vous nous envoyez votre propre Game Boy à modifier, nous n’avons pas besoin de vous en fournir une : une réduction s’applique.',
   },
+  // Non applicabile se il cliente ordina solo la scocca senza console.
+  requires: [RICHIEDE_CONSOLE_COMPLETA],
   options: [
     { id: 'no', label: 'No', icon: '🚫', priceDelta: 0, labelI18n: { en: 'No', es: 'No', fr: 'Non' } },
     { id: 'si', label: 'Sì', icon: '✅', priceDelta: -50, labelI18n: { en: 'Yes', es: 'Sí', fr: 'Oui' } },
@@ -299,12 +328,12 @@ export const batteriaSpGroup: PriceOptionGroup = {
       priceDelta: 15,
       labelI18n: { en: '950 mAh', es: '950 mAh', fr: '950 mAh' },
       // La batteria va sostituita all'interno della console.
-      requires: [RICHIEDE_SCOCCA_NUOVA],
+      requires: [RICHIEDE_CONSOLE_CON_SCOCCA],
     },
   ],
 }
 
-/** Batteria di Game Boy Color e Game Boy Advance: a pile originali, oppure conversione a batteria ricaricabile con porta USB-C. */
+/** Batteria di Game Boy Color, Game Boy Pocket e Game Boy Advance: a pile originali, oppure conversione a batteria ricaricabile con porta USB-C. */
 export const batteriaUsbCGroup: PriceOptionGroup = {
   id: 'batteria',
   title: 'Batteria',
@@ -331,7 +360,7 @@ export const batteriaUsbCGroup: PriceOptionGroup = {
       priceDelta: 39.9,
       labelI18n: { en: 'USB-C (rechargeable)', es: 'USB-C (recargable)', fr: 'USB-C (rechargeable)' },
       // La conversione richiede di aprire la console e modificarne il vano pile.
-      requires: [RICHIEDE_SCOCCA_NUOVA],
+      requires: [RICHIEDE_CONSOLE_CON_SCOCCA],
     },
   ],
 }

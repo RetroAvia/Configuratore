@@ -12,11 +12,14 @@ import {
   FlipVertical2,
   Grid3x3,
   Keyboard,
+  Palette,
   Plus,
+  Printer,
   Redo2,
   RefreshCw,
   RotateCcw,
   RotateCw,
+  Scissors,
   SlidersHorizontal,
   Sparkles,
   Trash2,
@@ -29,6 +32,8 @@ import type { ImageTransform } from '../../hooks/useImageTransform'
 import type { ImageLayer, LayerAdjustments, TextLayerFont, TextLayerMeta } from '../../types/layers'
 import { DEFAULT_ADJUSTMENTS, getLayerAdjustments, hasCustomAdjustments } from '../../types/layers'
 import { DEMO_PRESETS, type DemoPreset } from '../../data/presets'
+import type { BambuPaletteSwatch } from '../../utils/bambuQuantize'
+import { SVG_CUT_PRESETS, type SvgCutEffect, type SvgCutPreset } from '../../utils/svgCut'
 import { TEXT_COLOR_SWATCHES } from '../../utils/textLayer'
 import { playClick } from '../../utils/sound'
 import { useLanguage } from '../../i18n/useLanguage'
@@ -65,6 +70,18 @@ interface ToolbarProps {
   previewOriginal: boolean
   onTogglePreviewOriginal: () => void
   maxLayers: number
+  /** Controlli specifici per custodie 3D stampate su Bambu Lab A1 (max 4 colori / taglio SVG). */
+  case3dControls?: {
+    mode: 'multicolor-4' | 'incisione-svg'
+    onModeChange: (mode: 'multicolor-4' | 'incisione-svg') => void
+    maxColors: number
+    onMaxColorsChange: (colors: number) => void
+    palette: BambuPaletteSwatch[]
+    svgEffect: SvgCutEffect
+    onSvgEffectChange: (effect: SvgCutEffect) => void
+    onLoadSvgPreset: (preset: SvgCutPreset) => void
+    caseDimensionsMm?: { width: number; height: number; depth: number }
+  }
 }
 
 function IconButton({ children, onClick, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -123,6 +140,7 @@ function Toolbar({
   previewOriginal,
   onTogglePreviewOriginal,
   maxLayers,
+  case3dControls,
 }: ToolbarProps) {
   const { t, tr } = useLanguage()
   const [showTextEditor, setShowTextEditor] = useState(false)
@@ -167,6 +185,148 @@ function Toolbar({
 
   return (
     <div className="card-3d flex flex-col gap-5 rounded-3xl border border-border bg-surface p-5 sm:p-6">
+      {case3dControls && (
+        <div className="rounded-2xl border border-accent/35 bg-surface-2/85 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wide text-accent">
+              <Printer className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              {t('bambu.badge')}
+            </span>
+            {case3dControls.caseDimensionsMm && (
+              <span className="font-mono text-[10px] text-ink-muted">
+                {case3dControls.caseDimensionsMm.width}×{case3dControls.caseDimensionsMm.height}×{case3dControls.caseDimensionsMm.depth} mm
+              </span>
+            )}
+          </div>
+
+          <div className="mt-2.5 grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-surface p-1">
+            <button
+              type="button"
+              onClick={() => {
+                playClick()
+                case3dControls.onModeChange('multicolor-4')
+              }}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                case3dControls.mode === 'multicolor-4'
+                  ? 'bg-accent text-[#2a1d04] shadow-sm'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              <Palette className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              {t('bambu.modeMulticolor')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playClick()
+                case3dControls.onModeChange('incisione-svg')
+              }}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                case3dControls.mode === 'incisione-svg'
+                  ? 'bg-accent text-[#2a1d04] shadow-sm'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              <Scissors className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              {t('bambu.modeSvg')}
+            </button>
+          </div>
+
+          {case3dControls.mode === 'multicolor-4' ? (
+            <div className="mt-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-ink-muted">{t('bambu.colorsLabel')}</span>
+                <div className="flex gap-1">
+                  {[2, 3, 4].map((count) => (
+                    <button
+                      key={count}
+                      type="button"
+                      onClick={() => {
+                        playClick()
+                        case3dControls.onMaxColorsChange(count)
+                      }}
+                      className={`rounded-lg border px-2.5 py-0.5 font-mono text-xs font-bold transition-colors ${
+                        case3dControls.maxColors === count
+                          ? 'border-accent bg-accent/20 text-accent'
+                          : 'border-border bg-surface text-ink-muted hover:text-ink'
+                      }`}
+                    >
+                      {count}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {case3dControls.palette.length > 0 && (
+                <div>
+                  <p className="text-[11px] font-medium text-ink-muted">{t('bambu.paletteLabel')}</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {case3dControls.palette.map((sw) => (
+                      <span
+                        key={sw.hex}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2 py-0.5 font-mono text-[10px] text-ink"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-3 w-3 rounded-full border border-white/25"
+                          style={{ backgroundColor: sw.hex }}
+                        />
+                        {sw.hex.toUpperCase()} · {sw.pct}%
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="mt-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-ink-muted">{t('bambu.svgEffectLabel')}</span>
+                <div className="flex gap-1">
+                  {(['incavo', 'rilievo'] as const).map((fx) => (
+                    <button
+                      key={fx}
+                      type="button"
+                      onClick={() => {
+                        playClick()
+                        case3dControls.onSvgEffectChange(fx)
+                      }}
+                      className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                        case3dControls.svgEffect === fx
+                          ? 'border-accent bg-accent/20 text-accent'
+                          : 'border-border bg-surface text-ink-muted hover:text-ink'
+                      }`}
+                    >
+                      {fx === 'incavo' ? t('bambu.svgRecessed') : t('bambu.svgRaised')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="text-[11px] leading-relaxed text-ink-muted">{t('bambu.svgHint')}</p>
+              {layers.length < maxLayers && (
+                <div>
+                  <p className="text-[11px] font-semibold text-ink">{t('bambu.svgPresetsTitle')}</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {SVG_CUT_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => {
+                          playClick()
+                          case3dControls.onLoadSvgPreset(preset)
+                        }}
+                        className="rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:border-accent hover:text-ink"
+                      >
+                        {tr(preset.name, preset.nameI18n)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       <div>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">{t('toolbar.imageHeading')}</h2>
@@ -201,7 +361,7 @@ function Toolbar({
             ) : (
               <Upload className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
             )}
-            {hasImage ? t('toolbar.addImage') : t('toolbar.uploadImage')}
+            {hasImage ? t('toolbar.addImage') : case3dControls?.mode === 'incisione-svg' ? t('bambu.svgUploadBtn') : t('toolbar.uploadImage')}
           </IconButton>
           <IconButton
             onClick={() => setShowTextEditor((open) => !open)}

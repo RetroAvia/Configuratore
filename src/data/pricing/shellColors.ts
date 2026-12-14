@@ -278,3 +278,47 @@ export const gbaAdvanceColors: PriceOptionValue[] = [
     labelI18n: { en: 'Sapphire', es: 'Zafiro', fr: 'Saphir' },
   },
 ]
+
+export const gbPocketColors: PriceOptionValue[] = [
+  { id: 'grey', label: 'Grigio', color: '#8a8f94', priceDelta: 0, labelI18n: { en: 'Grey', es: 'Gris', fr: 'Gris' } },
+  {
+    id: 'amber',
+    label: 'Ambra',
+    color: '#c98a2b',
+    translucent: true,
+    priceDelta: 0,
+    labelI18n: { en: 'Amber', es: 'Ámbar', fr: 'Ambre' },
+  },
+  {
+    id: 'clear',
+    label: 'Trasparente',
+    color: '#c9d6dd',
+    translucent: true,
+    priceDelta: 0,
+    labelI18n: { en: 'Clear', es: 'Transparente', fr: 'Transparent' },
+  },
+  {
+    id: 'clear-red',
+    label: 'Rosso Trasparente',
+    color: '#c9463e',
+    translucent: true,
+    priceDelta: 0,
+    labelI18n: { en: 'Clear Red', es: 'Rojo Transparente', fr: 'Rouge Transparent' },
+  },
+  {
+    id: 'clear-yellow',
+    label: 'Giallo Trasparente',
+    color: '#d9c24a',
+    translucent: true,
+    priceDelta: 0,
+    labelI18n: { en: 'Clear Yellow', es: 'Amarillo Transparente', fr: 'Jaune Transparent' },
+  },
+  {
+    id: 'clear-blue',
+    label: 'Blu Trasparente',
+    color: '#3f7fd1',
+    translucent: true,
+    priceDelta: 0,
+    labelI18n: { en: 'Clear Blue', es: 'Azul Transparente', fr: 'Bleu Transparent' },
+  },
+]

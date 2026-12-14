@@ -88,8 +88,7 @@ export default function HomePage() {
         <h2 id="categorie" className="scroll-mt-24 text-sm font-semibold uppercase tracking-wide text-ink-muted">
           {t('home.chooseCategory')}
         </h2>
-        {/* Due colonne: con tre la griglia lasciava una colonna vuota. */}
-        <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((category) => (
             <CategoryCard key={category.slug} category={category} />
           ))}

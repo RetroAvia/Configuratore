@@ -72,6 +72,8 @@ interface SendPanelProps {
   canShareRender: boolean
   onShareRender: () => void
   isSharing: boolean
+  /** True se è attiva la modalità Taglio SVG sulle custodie 3D (ricorda di allegare anche il `.svg`). */
+  svgAttachReminder?: boolean
   /**
    * Chiamata al clic su email, Instagram o WhatsApp, PRIMA che si apra
    * l'app: prepara e scarica il render aggiornato se serve, così il cliente
@@ -165,6 +167,7 @@ function SendPanel({
   canShareRender,
   onShareRender,
   isSharing,
+  svgAttachReminder = false,
   onBeforeSend,
 }: SendPanelProps) {
   const { t, locale } = useLanguage()
@@ -296,6 +299,11 @@ function SendPanel({
         <div className="rounded-2xl border border-border bg-surface-2 p-4">
           <p className="text-sm font-medium text-ink">{t('sendPanel.step1Heading')}</p>
           <p className="mt-1 text-xs text-ink-muted">{t('sendPanel.step1Description')}</p>
+          {svgAttachReminder && (
+            <p className="mt-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-[11px] font-medium leading-relaxed text-accent">
+              {t('bambu.svgRememberAttach')}
+            </p>
+          )}
           <button
             type="button"
             onClick={() => {
